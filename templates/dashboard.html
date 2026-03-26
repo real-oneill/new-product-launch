@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Columbia Sportswear – Launch Demand Intelligence</title>
+  <title>EL LaunchCast – Launch Demand Intelligence</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -28,31 +28,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     [x-cloak] { display: none !important; }
-    body { background-color: #F8F9FB; }
+    body { background-color: var(--el-cream); }
     .slider-segment { cursor: ew-resize; user-select: none; }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
 
-    /* Columbia Sportswear brand colors */
+    /* Estée Lauder brand colors */
     :root {
-      --col-navy: #1B3A6B;
-      --col-navy-dark: #122850;
-      --col-red:  #C8102E;
-      --col-red-dark: #a00d24;
+      --el-navy:      #0B1F3A;
+      --el-navy-dark: #071428;
+      --el-gold:      #C8A96E;
+      --el-gold-dark: #B8975A;
+      --el-cream:     #F8F4EC;
     }
-    .col-btn-primary {
-      background: var(--col-navy);
+    .el-btn-primary {
+      background: var(--el-navy);
       color: white;
       transition: background 0.15s;
     }
-    .col-btn-primary:hover:not(:disabled) { background: var(--col-navy-dark); }
-    .col-btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
-    .col-accent { color: var(--col-red); }
-    .col-border-center { border-color: var(--col-navy) !important; }
-    .col-dot-active { background: var(--col-navy) !important; }
+    .el-btn-primary:hover:not(:disabled) { background: var(--el-navy-dark); }
+    .el-btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+    .el-accent     { color: var(--el-gold); }
+    .el-border-center { border-color: var(--el-navy) !important; }
+    .el-dot-active { background: var(--el-navy) !important; }
 
     /* Carousel */
     .carousel-track { perspective: 1200px; }
@@ -85,8 +88,8 @@
       width: 340px;
       height: 220px;
       background: radial-gradient(ellipse at 50% 40%,
-        rgba(59,130,246,0.18) 0%,
-        rgba(147,197,253,0.10) 45%,
+        rgba(200,169,110,0.15) 0%,
+        rgba(200,169,110,0.07) 45%,
         transparent 75%);
       pointer-events: none;
       border-radius: 50%;
@@ -129,7 +132,7 @@
       width: 52px;
       height: 52px;
       border-radius: 50%;
-      background: var(--col-navy);
+      background: var(--el-navy);
       color: white;
       display: flex;
       align-items: center;
@@ -140,12 +143,12 @@
       transition: background 0.15s, transform 0.2s, box-shadow 0.2s;
       border: none;
     }
-    .chat-fab:hover { background: var(--col-navy-dark); transform: scale(1.07); box-shadow: 0 6px 22px rgba(27,58,107,0.50); }
+    .chat-fab:hover { background: var(--el-navy-dark); transform: scale(1.07); box-shadow: 0 6px 22px rgba(27,58,107,0.50); }
     .chat-fab.panel-open { right: 396px; }
 
     .chat-msg-user {
       align-self: flex-end;
-      background: var(--col-navy);
+      background: var(--el-navy);
       color: white;
       border-radius: 16px 16px 4px 16px;
       padding: 9px 13px;
@@ -204,18 +207,38 @@
       40% { opacity: 1; transform: scale(1); }
     }
     .sample-chip {
-      display: inline-block;
-      background: #EFF6FF;
-      color: #1d4ed8;
-      border: 1px solid #BFDBFE;
+      background: var(--el-cream);
+      color: var(--el-navy);
+      border: 1px solid rgba(200,169,110,0.4);
       border-radius: 20px;
-      padding: 5px 11px;
-      font-size: 11.5px;
+      padding: 6px 14px;
+      font-size: 12px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-      line-height: 1.4;
+      white-space: nowrap;
+      transition: all 0.15s;
     }
-    .sample-chip:hover { background: #DBEAFE; border-color: #93c5fd; }
+    .sample-chip:hover { background: #ede8dc; border-color: var(--el-gold); }
+
+  /* ── Store Allocation Map ────────────────────────────────────────── */
+  #allocationMap {
+    height: 380px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    z-index: 1;
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .el-map-legend {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #374151;
+  }
   </style>
 </head>
 
@@ -225,21 +248,21 @@
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <!-- Columbia mountain logo mark -->
-        <div class="flex items-center justify-center flex-shrink-0" style="width:36px;height:36px;background:var(--col-navy);border-radius:6px;">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2 L22 20 H2 Z" opacity="0.9"/>
-            <path d="M12 7 L18 20 H6 Z" fill="white" opacity="0.25"/>
-            <path d="M8 20 L12 12 L16 20 Z" fill="white" opacity="0.35"/>
-          </svg>
+        <div class="flex items-center justify-center flex-shrink-0"
+             style="width:36px;height:36px;background:var(--el-navy);border-radius:6px;">
+          <span class="text-white font-bold" style="font-size:11px;letter-spacing:0.5px;font-family:Georgia,serif;">EL</span>
         </div>
         <div class="leading-tight">
-          <p class="text-sm font-bold text-gray-900 leading-none tracking-tight">Columbia Sportswear</p>
-          <p class="text-xs leading-none mt-0.5 font-medium" style="color:var(--col-red)">Launch Demand Intelligence</p>
+          <p class="text-sm font-bold text-gray-900 leading-none"
+             style="letter-spacing:0.1em;font-variant:small-caps;font-family:Georgia,serif;">ESTÉE LAUDER</p>
+          <p class="text-xs leading-none mt-0.5 font-medium" style="color:var(--el-gold)">
+            EL LaunchCast · Launch Demand Intelligence
+          </p>
         </div>
       </div>
-      <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--col-navy)">
-        <span class="text-xs font-semibold text-white">SM</span>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center"
+           style="background:var(--el-navy)">
+        <span class="text-xs font-semibold text-white" style="font-family:Georgia,serif;">EL</span>
       </div>
     </div>
   </header>
@@ -332,16 +355,16 @@
           <!-- CENTER card (spotlight) -->
           <div class="carousel-card center flex-1 max-w-[280px]"
             x-show="products[carouselIndex]">
-            <div class="bg-white rounded-2xl p-6 border-2 border-blue-500 cursor-default"
-              style="box-shadow: 0 0 0 4px rgba(59,130,246,0.10), 0 20px 40px rgba(59,130,246,0.16), 0 4px 12px rgba(0,0,0,0.08)">
+            <div class="bg-white rounded-2xl p-6 border-2 cursor-default"
+              style="border-color: var(--el-gold);box-shadow: 0 0 0 4px rgba(200,169,110,0.12), 0 20px 40px rgba(200,169,110,0.18), 0 4px 12px rgba(0,0,0,0.08)"
               <div class="mb-4">
-                <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shadow-md" style="background:var(--el-navy)">
                   <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                   </svg>
                 </div>
               </div>
-              <p class="text-sm font-bold text-blue-700 mb-2 leading-snug line-clamp-2"
+              <p class="text-sm font-bold mb-2 leading-snug line-clamp-2" style="color:var(--el-navy)"
                 x-text="products[carouselIndex]?.name"></p>
               <p class="text-xs text-gray-500 leading-relaxed line-clamp-3"
                 x-text="products[carouselIndex]?.description"></p>
@@ -349,14 +372,14 @@
                 <span class="text-xs text-gray-400" x-show="products[carouselIndex]?.price_usd">
                   $<span x-text="Number(products[carouselIndex]?.price_usd).toFixed(2)"></span>
                 </span>
-                <span class="flex items-center gap-1 text-xs font-semibold text-blue-600">
-                  <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                <span class="flex items-center gap-1 text-xs font-semibold" style="color:var(--el-gold)">
+                  <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background:var(--el-gold)"></span>
                   Selected
                 </span>
               </div>
               <!-- Progress bar accent -->
-              <div class="mt-4 h-0.5 rounded-full bg-blue-100 overflow-hidden">
-                <div class="h-full bg-blue-500 rounded-full" style="width:100%"></div>
+              <div class="mt-4 h-0.5 rounded-full overflow-hidden" style="background:rgba(200,169,110,0.2)">
+                <div class="h-full rounded-full" style="width:100%;background:var(--el-gold)"></div>
               </div>
             </div>
           </div>
@@ -399,7 +422,7 @@
             <button @click="centerCard(i)"
               class="carousel-dot rounded-full"
               :class="i === carouselIndex
-                ? 'w-5 h-2 bg-blue-600'
+                ? 'w-5 h-2 el-dot-active'
                 : 'w-2 h-2 bg-gray-300 hover:bg-gray-400'">
             </button>
           </template>
@@ -589,7 +612,7 @@
           <button @click="showMethodology = !showMethodology"
             class="w-full flex items-center justify-between px-5 py-3.5 bg-gray-50 hover:bg-gray-100 transition-colors text-left">
             <div class="flex items-center gap-2.5">
-              <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:var(--col-navy)">
+              <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:var(--el-navy)">
                 <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
@@ -613,12 +636,12 @@
 
             <!-- Step 1 — Volume prediction -->
             <div class="flex gap-4">
-              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">1</div>
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--el-navy)">1</div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-800 mb-1">Volume — 6-month unit target</p>
                 <p class="text-xs text-gray-500 leading-relaxed mb-2">
                   The <span class="font-medium text-gray-700">new_product_forecasting</span> model predicted
-                  <span class="font-bold" style="color:var(--col-navy)" x-text="forecastResult ? forecastResult.blended_6m_target.toLocaleString() + ' units' : '—'"></span>
+                  <span class="font-bold" style="color:var(--el-navy)" x-text="forecastResult ? forecastResult.blended_6m_target.toLocaleString() + ' units' : '—'"></span>
                   over 6 months. Inputs:
                 </p>
                 <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
@@ -651,7 +674,7 @@
 
             <!-- Step 2 — Shape -->
             <div class="flex gap-4">
-              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">2</div>
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--el-navy)">2</div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-800 mb-1">Shape — monthly demand distribution</p>
                 <p class="text-xs text-gray-500 leading-relaxed mb-2">
@@ -667,7 +690,7 @@
                       <span class="text-gray-400 flex-shrink-0">·</span>
                       <span class="text-gray-500 flex-shrink-0"><span class="font-semibold text-gray-700" x-text="ref.match"></span>% AI match</span>
                       <span class="text-gray-400 flex-shrink-0">·</span>
-                      <span class="flex-shrink-0" :style="`color:var(--col-navy)`"><span class="font-semibold" x-text="ref.weight.toFixed(1)"></span>% blend weight</span>
+                      <span class="flex-shrink-0" :style="`color:var(--el-navy)`"><span class="font-semibold" x-text="ref.weight.toFixed(1)"></span>% blend weight</span>
                     </div>
                   </template>
                 </div>
@@ -678,7 +701,7 @@
 
             <!-- Step 3 — Monthly units -->
             <div class="flex gap-4">
-              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">3</div>
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--el-navy)">3</div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-800 mb-1">Monthly units = Volume × Shape</p>
                 <p class="text-xs text-gray-500 mb-2">
@@ -693,7 +716,7 @@
                         <span class="text-gray-400"> × </span>
                         <span x-text="row.pct + '%'"></span>
                       </p>
-                      <p class="font-bold mt-0.5" style="color:var(--col-navy)" x-text="'= ' + row.units.toLocaleString() + ' units'"></p>
+                      <p class="font-bold mt-0.5" style="color:var(--el-navy)" x-text="'= ' + row.units.toLocaleString() + ' units'"></p>
                     </div>
                   </template>
                 </div>
@@ -704,11 +727,11 @@
 
             <!-- Step 4 — Confidence -->
             <div class="flex gap-4">
-              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-red)">4</div>
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--el-gold)">4</div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-800 mb-1">
                   Confidence:
-                  <span class="font-bold" style="color:var(--col-red)" x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></span>
+                  <span class="font-bold" style="color:var(--el-gold)" x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></span>
                 </p>
                 <p class="text-xs text-gray-500 leading-relaxed">
                   Computed as the average <span class="font-medium text-gray-700">AI description similarity</span>
@@ -771,33 +794,127 @@
         </div>
 
         <!-- Key Insights -->
-        <div class="bg-blue-50 border border-blue-100 rounded-xl p-5">
+        <div class="rounded-xl p-5 border" style="background:var(--el-cream);border-color:#e8dfc8">
           <p class="text-sm font-bold text-gray-900 mb-3">Key Insights</p>
           <ul class="space-y-2">
             <li class="flex items-start gap-2 text-sm text-gray-700">
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              <span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background:var(--el-gold)"></span>
               Peak demand is expected in <strong x-text="forecastResult ? 'Month ' + forecastResult.peak_month : '—'"></strong>,
               with approximately <strong x-text="forecastResult ? forecastResult.peak_units.toLocaleString() + ' units' : '—'"></strong> projected.
             </li>
             <li class="flex items-start gap-2 text-sm text-gray-700" x-show="topRefProduct">
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              <span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background:var(--el-gold)"></span>
               <strong x-text="topRefProduct?.shortName ?? ''"></strong> has the highest influence at
               <strong x-text="topRefProduct ? topRefProduct.weight.toFixed(1) + '%' : ''"></strong> relevance weight,
               indicating strong similarity to <span x-text="selectedProduct?.name ?? ''"></span>.
             </li>
             <li class="flex items-start gap-2 text-sm text-gray-700">
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              <span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background:var(--el-gold)"></span>
               The forecast confidence score of
               <strong x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></strong>
               reflects the average AI-computed product description similarity.
             </li>
             <li class="flex items-start gap-2 text-sm text-gray-700">
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              <span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background:var(--el-gold)"></span>
               Recommended initial inventory: <strong x-text="initialInventory"></strong> units to cover the first 2 months of demand.
             </li>
           </ul>
         </div>
       </div>
+
+        <!-- ── Store Allocation ───────────────────────────────────────── -->
+        <div x-show="forecastState === 'complete'" x-cloak
+          x-transition:enter="transition ease-out duration-500"
+          x-transition:enter-start="opacity-0 translate-y-4"
+          x-transition:enter-end="opacity-100 translate-y-0"
+          class="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+
+          <div class="flex items-center gap-2 mb-1">
+            <svg class="w-5 h-5" style="color:var(--el-gold)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <h2 class="text-lg font-bold text-gray-900">Store Allocation</h2>
+          </div>
+          <p class="text-sm text-gray-500 mb-6">
+            Distribute launch inventory across retail doors based on historical affinity,
+            foot traffic, and store capacity
+          </p>
+
+          <div class="flex items-end gap-4 mb-6">
+            <div class="flex-1 max-w-xs">
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Total Inventory Units</label>
+              <input type="number" x-model.number="allocationUnits" min="1" value="100"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:border-transparent transition"
+                :disabled="allocationState === 'running'" />
+            </div>
+            <button @click="runAllocation()"
+              :disabled="allocationState === 'running' || !selectedProduct"
+              class="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors el-btn-primary"
+              :class="allocationState === 'running' ? 'opacity-60 cursor-not-allowed' : ''">
+              <template x-if="allocationState !== 'running'">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                </svg>
+              </template>
+              <template x-if="allocationState === 'running'">
+                <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+              </template>
+              <span x-text="allocationState === 'running' ? 'Computing…' : (allocationState === 'complete' ? 'Re-run Allocation' : 'Run Allocation')"></span>
+            </button>
+          </div>
+
+          <div x-show="allocationState === 'error'" x-cloak
+            class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+            <span x-text="allocationError"></span>
+          </div>
+
+          <div x-show="allocationState === 'complete'" x-cloak>
+            <div class="mb-5"><div id="allocationMap"></div></div>
+
+            <div class="overflow-x-auto rounded-xl border border-gray-100">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-gray-100" style="background:var(--el-cream)">
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Store</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Location</th>
+                    <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Units</th>
+                    <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">% of Total</th>
+                    <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Affinity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in allocationResult?.allocations ?? []" :key="row.store_id">
+                    <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                      <td class="px-4 py-3 font-medium text-gray-900" x-text="row.store_name"></td>
+                      <td class="px-4 py-3 text-gray-500" x-text="`${row.city}, ${row.state}`"></td>
+                      <td class="px-4 py-3 text-right font-bold text-gray-900" x-text="row.allocated_units.toLocaleString()"></td>
+                      <td class="px-4 py-3 text-right">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
+                          style="background:rgba(200,169,110,0.15);color:var(--el-gold)">
+                          <span x-text="`${row.allocation_weight.toFixed(1)}%`"></span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3 text-right text-gray-500" x-text="row.affinity_score.toFixed(0)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr style="background:var(--el-cream)">
+                    <td class="px-4 py-3 font-semibold text-gray-700" colspan="2">Total</td>
+                    <td class="px-4 py-3 text-right font-bold text-gray-900" x-text="allocationResult?.total_units?.toLocaleString() ?? '—'"></td>
+                    <td class="px-4 py-3 text-right font-bold" style="color:var(--el-gold)">100%</td>
+                    <td class="px-4 py-3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
 
     </div>
   </main>
@@ -830,7 +947,7 @@
       <button x-show="forecastState === 'idle'"
         @click="runDemand()"
         :disabled="!selectedProduct || loadingRefProducts || referenceProducts.length === 0"
-        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg transition-colors col-btn-primary">
+        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg transition-colors el-btn-primary">
         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
         Run Demand Forecast
       </button>
@@ -844,7 +961,7 @@
       </button>
 
       <button x-show="forecastState === 'complete'" x-cloak @click="runDemand()"
-        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg col-btn-primary">
+        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg el-btn-primary">
         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
         Re-run Forecast
       </button>
@@ -874,7 +991,7 @@
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
         <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--el-navy)">
             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
             </svg>
@@ -898,7 +1015,7 @@
           <!-- Title (full width) -->
           <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1.5">Product Title <span class="text-red-400">*</span></label>
-            <input type="text" x-model="newProductForm.title" placeholder="e.g. UrbanPeak Trail Running Shoe - Midnight"
+            <input type="text" x-model="newProductForm.title" placeholder="e.g. Estée Lauder Advanced Night Repair Serum"
               class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               :class="formErrors.title ? 'border-red-300 bg-red-50' : ''" />
             <p x-show="formErrors.title" class="text-xs text-red-500 mt-1" x-text="formErrors.title"></p>
@@ -984,7 +1101,7 @@
           <!-- Fit + Price Tier -->
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Fit <span class="text-red-400">*</span></label>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Skin Type <span class="text-red-400">*</span></label>
               <select x-model="newProductForm.fit"
                 class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition">
                 <option value="">Select…</option>
@@ -1011,12 +1128,12 @@
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-gray-600 mb-1.5">Color <span class="text-gray-400 font-normal">(optional)</span></label>
-              <input type="text" x-model="newProductForm.color" placeholder="e.g. Midnight Navy"
+              <input type="text" x-model="newProductForm.color" placeholder="e.g. Rose Gold, Berry, Champagne"
                 class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-600 mb-1.5">Material <span class="text-gray-400 font-normal">(optional)</span></label>
-              <input type="text" x-model="newProductForm.material" placeholder="e.g. Recycled Mesh"
+              <input type="text" x-model="newProductForm.material" placeholder="e.g. Serum, Cream, Oil"
                 class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" />
             </div>
           </div>
@@ -1027,7 +1144,7 @@
               Description <span class="text-gray-400 font-normal">(optional – used for AI similarity matching)</span>
             </label>
             <textarea x-model="newProductForm.description" rows="3"
-              placeholder="Describe the product's key features, target use case, and performance attributes…"
+              placeholder="Describe the formula, skin benefits, key ingredients, and target skin type…"
               class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"></textarea>
             <p class="text-xs text-gray-400 mt-1">A detailed description improves AI matching accuracy. Leave blank to auto-generate.</p>
           </div>
@@ -1045,8 +1162,8 @@
           </button>
           <button @click="saveNewProduct()"
             :disabled="savingProduct"
-            class="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white rounded-lg transition-colors"
-            :class="savingProduct ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'">
+            class="flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg transition-colors el-btn-primary"
+            :class="savingProduct ? 'bg-gray-400 cursor-not-allowed' : ''">
             <svg x-show="savingProduct" class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -1076,7 +1193,7 @@
 
     <!-- Header -->
     <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 flex-shrink-0"
-      style="background:var(--col-navy)">
+      style="background:var(--el-navy)">
       <div class="flex items-center gap-2.5">
         <!-- Genie sparkle icon -->
         <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
@@ -1180,7 +1297,7 @@
           :style="chatLoading ? 'background:#f9fafb;' : ''"
         ></textarea>
         <button @click="sendChatMessage()" :disabled="chatLoading || !chatInput.trim()"
-          class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all col-btn-primary disabled:opacity-40">
+          class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all el-btn-primary disabled:opacity-40">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
           </svg>
@@ -1218,6 +1335,14 @@
         _donutChart: null,
         _barChart: null,
 
+        // Store Allocation
+        allocationState: 'idle',
+        allocationResult: null,
+        allocationUnits: 100,
+        allocationError: null,
+        _allocationMap: null,
+        _allocationMarkers: [],
+
         // ── Genie Chat ───────────────────────────────────────────────────
         chatOpen: false,
         chatMode: 'chat',           // 'chat' | 'agent'
@@ -1227,9 +1352,9 @@
         chatConversationId: null,   // maintained in Chat mode
         sampleQuestions: [
           'Which products have the highest 6-month forecast?',
-          'What is the average demand by product category?',
+          'What is the average demand by skincare category?',
           'Show me reference product similarity scores',
-          'Which season has the highest demand?',
+          'Which season has the highest makeup demand?',
           'Compare demand across brands',
           'What are the top 3 products by projected revenue?',
         ],
@@ -1245,14 +1370,18 @@
           price_usd: '', color: '', material: '', description: '',
         },
         formOptions: {
-          brands:      ['AstraRun','CivicWorks','Coastline','EverNorth','Fieldline','NordVale','Trail&Town','UrbanPeak'],
-          genders:     ['Men','Women','Unisex'],
-          seasons:     ['All-Season','FW','SS'],
-          fits:        ['Athletic','Regular','Relaxed','Slim'],
-          priceTiers:  ['Budget','Mid','Premium'],
+          brands:     ['Bobbi Brown','Clinique','Estée Lauder','Jo Malone',
+                       'La Mer','MAC','Origins','Tom Ford Beauty'],
+          genders:    ['Women','Men','Unisex'],
+          seasons:    ['All-Season','FW','SS','Holiday'],
+          fits:       ['All','Combination','Dry','Normal','Oily'],
+          priceTiers: ['Budget','Mid','Premium'],
           subcategories: {
-            Footwear: ['Hiking Boots','Running Shoes','Sandals'],
-            Apparel:  ['Chino Pants','Hoodies','Insulated Jackets','Jeans','Leggings','Rain Jackets','T-Shirts'],
+            'Skincare':   ['Cleanser','Eye Cream','Moisturizer','Serum','Toner'],
+            'Makeup':     ['Concealer','Eyeshadow','Foundation','Lipstick','Mascara'],
+            'Fragrance':  ['Eau de Parfum','Eau de Toilette'],
+            'Hair Care':  ['Conditioner','Shampoo'],
+            'Body Care':  ['Body Lotion'],
           },
         },
 
@@ -1401,6 +1530,9 @@
             this.forecastState = 'idle';
             this.forecastResult = null;
           }
+          this.allocationState = 'idle';
+          this.allocationResult = null;
+          this.allocationError = null;
           await this.loadReferenceProducts(product.id);
         },
 
@@ -1612,6 +1744,7 @@
           if (this._lineChart)  { this._lineChart.destroy();  this._lineChart  = null; }
           if (this._donutChart) { this._donutChart.destroy(); this._donutChart = null; }
           if (this._barChart)   { this._barChart.destroy();   this._barChart   = null; }
+          if (this._allocationMap) { this._allocationMap.remove(); this._allocationMap = null; this._allocationMarkers = []; }
 
           const result = this.forecastResult;
           const labels = result.monthly_forecast.map(r => `Month ${r.month}`);
@@ -1736,6 +1869,95 @@
               },
             },
           });
+        },
+        async runAllocation() {
+          if (!this.selectedProduct || this.allocationUnits <= 0) return;
+          this.allocationState = 'running';
+          this.allocationError = null;
+          try {
+            const resp = await fetch('/api/run-allocation', {
+              method:  'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body:    JSON.stringify({
+                new_product_id: this.selectedProduct.id,
+                total_units:    this.allocationUnits,
+              }),
+            });
+            if (!resp.ok) {
+              const err = await resp.json();
+              throw new Error(err.detail || `Server error ${resp.status}`);
+            }
+            this.allocationResult = await resp.json();
+            this.allocationState  = 'complete';
+            await this.$nextTick();
+            this.renderAllocationMap();
+            setTimeout(() => {
+              const el = document.getElementById('allocationMap');
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 150);
+          } catch (err) {
+            this.allocationState = 'error';
+            this.allocationError = `Allocation error: ${err.message}`;
+          }
+        },
+
+        renderAllocationMap() {
+          const allocations = this.allocationResult?.allocations;
+          if (!allocations || !allocations.length) return;
+          if (this._allocationMap) {
+            this._allocationMap.remove();
+            this._allocationMap = null;
+            this._allocationMarkers = [];
+          }
+          this._allocationMap = L.map('allocationMap', {
+            center: [39.5, -98.35],
+            zoom: 4,
+            zoomControl: true,
+            scrollWheelZoom: false,
+          });
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18,
+          }).addTo(this._allocationMap);
+
+          const maxUnits = Math.max(...allocations.map(a => a.allocated_units));
+          allocations.forEach(store => {
+            const radius  = 8 + (store.allocated_units / maxUnits) * 28;
+            const opacity = 0.55 + (store.allocated_units / maxUnits) * 0.35;
+            const marker  = L.circleMarker([store.lat, store.lng], {
+              radius, fillColor: '#C8A96E', color: '#8B6F3E',
+              weight: 1.5, opacity: 1, fillOpacity: opacity,
+            }).addTo(this._allocationMap);
+            marker.bindPopup(`
+              <div style="min-width:160px;font-family:Inter,sans-serif">
+                <p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#0B1F3A">${store.store_name}</p>
+                <p style="color:#6b7280;font-size:12px;margin:0 0 8px">${store.city}, ${store.state}</p>
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span>Allocated Units</span><strong style="color:#0B1F3A">${store.allocated_units.toLocaleString()}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px">
+                  <span>Allocation</span><strong style="color:#C8A96E">${store.allocation_weight.toFixed(1)}%</strong>
+                </div>
+              </div>`);
+            this._allocationMarkers.push(marker);
+          });
+
+          const legend = L.control({ position: 'bottomright' });
+          legend.onAdd = () => {
+            const div = L.DomUtil.create('div', 'el-map-legend');
+            div.innerHTML = `
+              <p style="font-weight:600;margin:0 0 6px;color:#0B1F3A">Allocated Units</p>
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+                <span style="width:8px;height:8px;border-radius:50%;background:#C8A96E;opacity:0.6;display:inline-block"></span>
+                <span style="color:#6b7280">Low</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="width:20px;height:20px;border-radius:50%;background:#C8A96E;opacity:0.9;display:inline-block"></span>
+                <span style="color:#6b7280">High</span>
+              </div>`;
+            return div;
+          };
+          legend.addTo(this._allocationMap);
         },
       };
     }

@@ -1,7 +1,7 @@
 """
 Script 01 – Load base data into Databricks.
 
-Run once to populate samaya_madhavan.new_product_schema with:
+Run once to populate evan_aws_01_catalog.new_product_schema with:
   - product_catalog          (50 existing products with embeddings)
   - monthly_actuals          (6-month sales history per product)
   - scale_modeling_features  (launch metadata + 6-month unit targets)
@@ -20,13 +20,13 @@ spark = (
     DatabricksSession.builder.profile("DEFAULT").remote(serverless=True).getOrCreate()
 )
 
-CATALOG = "samaya_madhavan"
+CATALOG = "evan_aws_01_catalog"
 SCHEMA  = "new_product_schema"
 data_path = Path(__file__).parent / "npf-data"
 
 # %%
 # 1. Product catalog
-products_df = pd.read_csv(data_path / "Synthetic_Apparel___Footwear_Products__50_.csv")
+products_df = pd.read_csv(data_path / "el_beauty_products_50.csv")
 (
     spark.createDataFrame(products_df)
     .write.format("delta")
@@ -38,7 +38,7 @@ print(f"✅ Loaded {len(products_df)} products → {CATALOG}.{SCHEMA}.product_ca
 
 # %%
 # 2. Monthly actuals (6-month sales history)
-actuals_df = pd.read_csv(data_path / "actuals_monthly_6m_hist.csv")
+actuals_df = pd.read_csv(data_path / "el_actuals_monthly_6m_hist.csv")
 (
     spark.createDataFrame(actuals_df)
     .write.format("delta")
@@ -50,7 +50,7 @@ print(f"✅ Loaded {len(actuals_df)} monthly actuals → {CATALOG}.{SCHEMA}.mont
 
 # %%
 # 3. Scale modeling features (launch week + 6m unit targets)
-scale_df = pd.read_csv(data_path / "scale_modeling_from_monthlies.csv")
+scale_df = pd.read_csv(data_path / "el_scale_modeling_from_monthlies.csv")
 (
     spark.createDataFrame(scale_df)
     .write.format("delta")
@@ -59,6 +59,30 @@ scale_df = pd.read_csv(data_path / "scale_modeling_from_monthlies.csv")
     .saveAsTable(f"{CATALOG}.{SCHEMA}.scale_modeling_features")
 )
 print(f"✅ Loaded {len(scale_df)} scale modeling records → {CATALOG}.{SCHEMA}.scale_modeling_features")
+
+# %%
+# 4. Stores (10 luxury retail locations)
+stores_df = pd.read_csv(data_path / "el_stores_10.csv")
+(
+    spark.createDataFrame(stores_df)
+    .write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(f"{CATALOG}.{SCHEMA}.stores")
+)
+print(f"✅ Loaded {len(stores_df)} stores → {CATALOG}.{SCHEMA}.stores")
+
+# %%
+# 5. Store product sales (historical store-level sales for allocation)
+store_sales_df = pd.read_csv(data_path / "el_store_product_sales.csv")
+(
+    spark.createDataFrame(store_sales_df)
+    .write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(f"{CATALOG}.{SCHEMA}.store_product_sales")
+)
+print(f"✅ Loaded {len(store_sales_df)} store product sales → {CATALOG}.{SCHEMA}.store_product_sales")
 
 # %%
 # Enable Change Data Feed on the product catalog for vector search sync

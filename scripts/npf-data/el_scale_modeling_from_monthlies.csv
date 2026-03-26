@@ -1,0 +1,51 @@
+item_id,brand,category,subcategory,gender,season,fit,price_tier,msrp,launch_abs_week,brand_strength,door_count,ecom_share,shelf_share,planned_markdown_depth,expected_degree_days,category_congestion,planned_marketing_impressions_k,collab_flag,influencer_flag,eco_materials_flag,color_intensity,units_actual_6m_target
+P1000,Estée Lauder,Skincare,Moisturizer,Women,All-Season,Dry,Mid,105.60,4,0.84,220,0.35,0.18,0.12,980,12,450,0,1,1,0.4,2640
+P1001,La Mer,Skincare,Moisturizer,Women,All-Season,Dry,Premium,450.00,6,0.94,38,0.48,0.12,0.06,1050,8,980,0,0,0,0.4,840
+P1002,Clinique,Skincare,Moisturizer,Women,All-Season,Oily,Budget,36.00,8,0.80,190,0.28,0.22,0.18,920,15,320,0,1,1,0.3,3120
+P1003,Origins,Skincare,Moisturizer,Women,All-Season,Combination,Budget,57.60,10,0.67,130,0.32,0.25,0.15,870,14,210,0,1,1,0.5,1980
+P1004,Bobbi Brown,Skincare,Moisturizer,Women,All-Season,Normal,Mid,74.40,12,0.74,165,0.30,0.20,0.14,940,13,260,0,1,0,0.4,2160
+P1005,Estée Lauder,Skincare,Serum,Women,All-Season,All,Mid,138.00,3,0.85,240,0.42,0.16,0.10,960,11,620,0,1,1,0.3,3360
+P1006,La Mer,Skincare,Serum,Women,All-Season,Dry,Premium,276.00,5,0.93,35,0.50,0.10,0.05,1020,8,1050,0,0,0,0.3,720
+P1007,Clinique,Skincare,Serum,Women,All-Season,All,Budget,54.00,7,0.79,185,0.35,0.24,0.16,900,14,340,0,1,1,0.3,2880
+P1008,Estée Lauder,Skincare,Serum,Women,All-Season,Normal,Mid,117.60,9,0.83,215,0.38,0.17,0.11,970,12,480,0,1,1,0.3,2520
+P1009,Tom Ford Beauty,Skincare,Serum,Women,All-Season,All,Premium,234.00,11,0.92,48,0.55,0.10,0.06,1000,7,1200,0,0,0,0.3,600
+P1010,Estée Lauder,Skincare,Eye Cream,Women,All-Season,All,Mid,86.40,4,0.83,225,0.40,0.16,0.11,960,12,430,0,1,1,0.3,2400
+P1011,La Mer,Skincare,Eye Cream,Women,All-Season,All,Premium,504.00,6,0.95,32,0.52,0.09,0.05,1040,7,1350,0,0,0,0.3,540
+P1012,Clinique,Skincare,Eye Cream,Women,All-Season,Dry,Budget,45.60,8,0.77,175,0.30,0.22,0.17,880,14,280,0,1,1,0.3,1800
+P1013,Bobbi Brown,Skincare,Eye Cream,Women,All-Season,Normal,Mid,66.00,10,0.73,155,0.28,0.20,0.15,930,13,220,0,1,0,0.3,1560
+P1014,Estée Lauder,Skincare,Toner,Women,All-Season,All,Mid,81.60,5,0.82,210,0.36,0.18,0.12,950,12,390,0,1,1,0.3,2280
+P1015,Clinique,Skincare,Toner,Women,All-Season,Normal,Budget,26.40,7,0.76,180,0.26,0.24,0.19,890,15,240,0,0,1,0.3,2040
+P1016,Origins,Skincare,Toner,Women,All-Season,Combination,Budget,42.00,9,0.66,125,0.30,0.26,0.16,860,14,185,0,1,1,0.3,1680
+P1017,Estée Lauder,Skincare,Cleanser,Women,All-Season,All,Mid,43.20,4,0.81,205,0.32,0.20,0.14,940,13,340,0,0,1,0.3,1920
+P1018,Clinique,Skincare,Cleanser,Women,All-Season,All,Budget,33.60,6,0.78,178,0.28,0.25,0.18,880,15,260,0,0,1,0.3,2400
+P1019,Estée Lauder,Skincare,SPF,Women,SS,All,Mid,110.40,14,0.82,200,0.38,0.18,0.12,1200,12,420,0,1,1,0.3,1800
+P1020,Estée Lauder,Makeup,Foundation,Women,All-Season,All,Mid,69.60,5,0.84,235,0.36,0.18,0.11,960,14,580,0,1,0,0.5,4800
+P1021,MAC,Makeup,Foundation,Women,All-Season,Oily,Mid,50.40,7,0.77,210,0.38,0.22,0.13,920,16,480,1,1,0,0.6,5400
+P1022,Bobbi Brown,Makeup,Foundation,Women,All-Season,Normal,Mid,72.00,9,0.74,170,0.32,0.20,0.14,940,15,350,0,1,0,0.5,4200
+P1023,Clinique,Makeup,Foundation,Women,All-Season,Combination,Budget,38.40,11,0.79,195,0.30,0.24,0.16,900,16,380,0,1,1,0.5,4800
+P1024,Estée Lauder,Makeup,Lipstick,Women,All-Season,All,Mid,50.40,6,0.83,230,0.34,0.18,0.12,950,16,460,0,1,0,0.7,4200
+P1025,MAC,Makeup,Lipstick,Women,All-Season,All,Mid,26.40,8,0.76,205,0.40,0.22,0.13,920,18,520,1,1,0,0.8,5400
+P1026,Tom Ford Beauty,Makeup,Lipstick,Women,All-Season,All,Premium,69.60,10,0.91,52,0.50,0.12,0.07,980,10,950,1,1,0,0.7,2400
+P1027,Estée Lauder,Makeup,Mascara,Women,All-Season,All,Mid,40.80,5,0.82,220,0.36,0.20,0.12,950,17,380,0,1,0,0.6,4200
+P1028,MAC,Makeup,Mascara,Women,All-Season,All,Mid,33.60,7,0.75,200,0.38,0.22,0.14,920,18,420,1,1,0,0.6,4800
+P1029,MAC,Makeup,Eyeshadow,Women,All-Season,All,Mid,45.60,7,0.76,210,0.38,0.22,0.13,920,17,460,1,1,0,0.8,4800
+P1030,Tom Ford Beauty,Makeup,Eyeshadow,Women,All-Season,All,Premium,108.00,14,0.92,50,0.52,0.12,0.06,980,9,1100,1,1,0,0.9,2400
+P1031,Bobbi Brown,Makeup,Eyeshadow,Women,All-Season,All,Mid,62.40,16,0.73,160,0.30,0.20,0.14,940,16,310,0,1,0,0.8,3600
+P1032,Estée Lauder,Makeup,Concealer,Women,All-Season,All,Mid,40.80,15,0.83,225,0.36,0.18,0.12,950,15,390,0,1,0,0.5,3600
+P1033,MAC,Makeup,Concealer,Women,All-Season,All,Mid,31.20,7,0.75,205,0.38,0.22,0.14,920,17,400,1,1,0,0.5,4200
+P1034,Bobbi Brown,Makeup,Blush,Women,All-Season,All,Mid,43.20,7,0.73,165,0.30,0.20,0.14,940,16,280,0,1,0,0.6,2400
+P1035,Estée Lauder,Fragrance,Eau de Parfum,Women,All-Season,All,Mid,115.20,20,0.84,215,0.36,0.16,0.10,1000,10,520,0,0,0,0.4,1440
+P1036,Tom Ford Beauty,Fragrance,Eau de Parfum,Women,All-Season,All,Premium,222.00,22,0.92,50,0.55,0.10,0.06,1000,7,1400,1,0,0,0.4,720
+P1037,Jo Malone,Fragrance,Eau de Parfum,Unisex,All-Season,All,Premium,240.00,24,0.87,42,0.52,0.11,0.07,1000,8,880,1,0,0,0.4,840
+P1038,Estée Lauder,Fragrance,Eau de Parfum,Women,All-Season,All,Mid,126.00,26,0.83,210,0.34,0.16,0.11,990,11,480,0,0,0,0.4,1200
+P1039,Tom Ford Beauty,Fragrance,Eau de Parfum,Women,FW,All,Premium,264.00,28,0.91,48,0.54,0.10,0.06,1100,7,1300,1,0,0,0.4,660
+P1040,Estée Lauder,Fragrance,Eau de Toilette,Women,SS,All,Mid,93.60,18,0.82,200,0.32,0.16,0.12,900,11,380,0,0,0,0.4,1080
+P1041,Jo Malone,Fragrance,Eau de Toilette,Unisex,SS,All,Premium,192.00,20,0.86,40,0.50,0.11,0.07,850,8,820,1,0,0,0.4,720
+P1042,Estée Lauder,Fragrance,Eau de Toilette,Women,All-Season,All,Mid,84.00,22,0.81,195,0.32,0.16,0.12,980,12,340,0,0,0,0.4,900
+P1043,Origins,Hair Care,Shampoo,Unisex,All-Season,Normal,Budget,33.60,10,0.65,120,0.28,0.25,0.18,800,12,160,0,0,1,0.3,1440
+P1044,Clinique,Hair Care,Shampoo,Unisex,All-Season,All,Budget,28.80,12,0.77,160,0.30,0.26,0.17,820,13,220,0,0,1,0.3,1800
+P1045,Origins,Hair Care,Conditioner,Unisex,All-Season,Normal,Budget,31.20,10,0.65,120,0.28,0.26,0.18,800,12,150,0,0,1,0.3,1320
+P1046,Clinique,Hair Care,Conditioner,Unisex,All-Season,Dry,Budget,26.40,14,0.76,155,0.30,0.26,0.17,820,13,200,0,0,1,0.3,1560
+P1047,Estée Lauder,Body Care,Body Lotion,Women,All-Season,Normal,Mid,62.40,5,0.82,200,0.34,0.18,0.13,960,11,360,0,0,1,0.4,1800
+P1048,Origins,Body Care,Body Lotion,Women,All-Season,Dry,Budget,48.00,7,0.66,125,0.30,0.25,0.17,870,12,185,0,0,1,0.5,1440
+P1049,La Mer,Body Care,Body Lotion,Women,All-Season,Dry,Premium,330.00,9,0.94,34,0.50,0.10,0.06,1060,7,1100,0,0,0,0.4,660

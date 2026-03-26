@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from forecast_engine import (
     CATALOG,
     SCHEMA,
+    blend_ratios_for_product_sql,
     compute_blended_6m_target,
     compute_blended_signature,
     confidence_sql,
@@ -19,9 +20,25 @@ from forecast_engine import (
     new_product_info_sql,
     reference_products_sql,
     scale_features_sql,
+    store_sales_sql,
+    stores_sql,
 )
 
-app = FastAPI(title="SportCast – Launch Demand Forecaster")
+import re as _re
+
+def _validate_product_id(pid: str, prefix: str = "") -> str:
+    """
+    Validate that a product ID contains only safe alphanumeric/hyphen characters
+    to prevent SQL injection. Raises HTTPException 400 if invalid.
+    """
+    if not _re.match(r'^[A-Za-z0-9_\-]{1,30}$', pid):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid product ID format: {repr(pid)}",
+        )
+    return pid
+
+app = FastAPI(title="EL LaunchCast – Launch Demand Forecaster")
 
 GENIE_SPACE_ID = "01f113f61c4e12a3b76f027ac8d9df45"
 
@@ -110,6 +127,11 @@ class RunDemandRequest(BaseModel):
 class GenieChatRequest(BaseModel):
     message: str
     conversation_id: Optional[str] = None
+
+
+class RunAllocationRequest(BaseModel):
+    new_product_id: str
+    total_units: int
 
 
 class NewProductCreate(BaseModel):
@@ -308,9 +330,13 @@ def create_new_product(payload: NewProductCreate):
 
         # Auto-build description if not provided
         desc = payload.description or (
-            f"{payload.title} pairs a {payload.fit.lower()} fit for "
-            f"{payload.season.lower()} wear. Designed for {payload.subcategory.lower()}, "
-            f"ideal for {payload.gender.lower()} athletes."
+            f"{payload.title} is a "
+            f"{payload.material.lower() if payload.material else 'luxurious'} "
+            f"{payload.subcategory.lower()} designed for "
+            f"{payload.fit.lower()} skin types. "
+            f"Formulated for {payload.season.lower()} use, this "
+            f"{payload.category.lower()} product from {payload.brand} "
+            f"delivers targeted beauty benefits for {payload.gender.lower()} consumers."
         )
 
         def esc(v: str) -> str:
@@ -360,6 +386,7 @@ def get_reference_products(product_id: str):
     """
     badge_colors = ["#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#BFDBFE"]
     try:
+        _validate_product_id(product_id)
         rows = execute_sql(reference_products_sql(product_id))
 
         if not rows:
@@ -398,6 +425,9 @@ def run_demand(payload: RunDemandRequest):
         raise HTTPException(status_code=400, detail="At least one reference product weight is required.")
 
     try:
+        _validate_product_id(product_id)
+        for pid in weights:
+            _validate_product_id(pid)
         ref_ids = list(weights.keys())
 
         # Monthly actuals + full scale features for reference products
@@ -446,6 +476,125 @@ def run_demand(payload: RunDemandRequest):
             "peak_units": peak["units"],
         }
 
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/run-allocation")
+def run_allocation(payload: RunAllocationRequest):
+    """
+    Compute store-level inventory allocation for a new product.
+
+    Algorithm:
+    1. Fetch blend ratios for the new product (reuses lookup_blend_ratios).
+    2. Fetch per-store historical sales for the top-3 reference products.
+    3. Compute weighted affinity per store using the same blend ratios.
+    4. Adjust by store foot traffic and inventory capacity.
+    5. Normalize to allocation weights summing to 1.
+    6. Multiply by total_units, round, resolve remainder to largest-fraction stores.
+    """
+    from collections import defaultdict
+
+    product_id  = payload.new_product_id
+    total_units = payload.total_units
+
+    if total_units <= 0:
+        raise HTTPException(status_code=400, detail="total_units must be > 0")
+    _validate_product_id(product_id)
+
+    try:
+        # Step 1: Get blend ratios
+        blend_rows = execute_sql(blend_ratios_for_product_sql(product_id))
+        if not blend_rows:
+            raise HTTPException(
+                status_code=404,
+                detail=(
+                    f"No reference products found for {product_id}. "
+                    f"Run scripts/02-create-blend-ratios.py first."
+                ),
+            )
+
+        weights = {r["matched_product_id"]: float(r["blend_ratio"]) for r in blend_rows}
+        total_w = sum(weights.values()) or 1.0
+        norm_w  = {pid: w / total_w for pid, w in weights.items()}
+
+        # Step 2: Fetch store sales for reference products
+        ref_ids     = list(weights.keys())
+        sales_rows  = execute_sql(store_sales_sql(ref_ids))
+        stores_rows = execute_sql(stores_sql())
+
+        # Step 3: Compute weighted affinity per store
+        affinity: dict = defaultdict(float)
+        for row in sales_rows:
+            sid   = row["store_id"]
+            pid   = row["item_id"]
+            units = float(row["total_units"])
+            affinity[sid] += norm_w.get(pid, 0.0) * units
+
+        # Step 4: Adjust by foot traffic and inventory capacity
+        avg_ft = (
+            sum(float(s["foot_traffic_monthly_k"]) for s in stores_rows) / len(stores_rows)
+            if stores_rows else 1.0
+        )
+        store_meta = {s["store_id"]: s for s in stores_rows}
+        adjusted: dict = {}
+        for sid, aff in affinity.items():
+            meta = store_meta.get(sid)
+            if not meta:
+                adjusted[sid] = aff
+                continue
+            ft_factor  = float(meta["foot_traffic_monthly_k"]) / avg_ft
+            cap_factor = float(meta["inventory_capacity_pct"])
+            adjusted[sid] = aff * ft_factor * cap_factor
+
+        # Ensure all stores are represented (zero if no sales history)
+        for s in stores_rows:
+            if s["store_id"] not in adjusted:
+                adjusted[s["store_id"]] = 0.0
+
+        # Step 5: Normalize weights
+        total_adj = sum(adjusted.values()) or 1.0
+        alloc_w   = {sid: v / total_adj for sid, v in adjusted.items()}
+
+        # Step 6: Allocate units and resolve rounding remainder (Hamilton method)
+        raw_alloc = {sid: alloc_w[sid] * total_units for sid in alloc_w}
+        floored   = {sid: int(v) for sid, v in raw_alloc.items()}
+        remainder = total_units - sum(floored.values())
+        fractions = sorted(
+            [(sid, raw_alloc[sid] - floored[sid]) for sid in floored],
+            key=lambda x: x[1],
+            reverse=True,
+        )
+        for i in range(int(remainder)):
+            floored[fractions[i][0]] += 1
+
+        # Step 7: Build response
+        result = []
+        for s in stores_rows:
+            sid = s["store_id"]
+            result.append({
+                "store_id":          sid,
+                "store_name":        s["store_name"],
+                "city":              s["city"],
+                "state":             s["state"],
+                "lat":               float(s["lat"]),
+                "lng":               float(s["lng"]),
+                "allocated_units":   floored.get(sid, 0),
+                "affinity_score":    round(affinity.get(sid, 0.0), 4),
+                "allocation_weight": round(alloc_w.get(sid, 0.0) * 100, 2),
+            })
+
+        result.sort(key=lambda x: x["allocated_units"], reverse=True)
+
+        return {
+            "status":         "success",
+            "new_product_id": product_id,
+            "total_units":    total_units,
+            "allocations":    result,
+        }
+
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 

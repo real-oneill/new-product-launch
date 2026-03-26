@@ -208,3 +208,43 @@ def confidence_sql(product_id: str, catalog: str = CATALOG, schema: str = SCHEMA
     FROM {catalog}.{schema}.lookup_blend_ratios
     WHERE query_product_id = '{product_id}'
     """
+
+
+def blend_ratios_for_product_sql(product_id: str, catalog: str = CATALOG, schema: str = SCHEMA) -> str:
+    """Fetch blend ratios for a new product from the lookup_blend_ratios table."""
+    return f"""
+    SELECT matched_product_id, CAST(blend_ratio AS DOUBLE) AS blend_ratio
+    FROM {catalog}.{schema}.lookup_blend_ratios
+    WHERE query_product_id = '{product_id}'
+    ORDER BY blend_ratio DESC
+    """
+
+
+def store_sales_sql(item_ids: list[str], catalog: str = CATALOG, schema: str = SCHEMA) -> str:
+    """Fetch total store-level sales for a list of reference product IDs."""
+    ids = "', '".join(item_ids)
+    return f"""
+    SELECT
+        sps.store_id,
+        sps.item_id,
+        SUM(CAST(sps.units_actual_month AS DOUBLE)) AS total_units
+    FROM {catalog}.{schema}.store_product_sales sps
+    WHERE sps.item_id IN ('{ids}')
+    GROUP BY sps.store_id, sps.item_id
+    """
+
+
+def stores_sql(catalog: str = CATALOG, schema: str = SCHEMA) -> str:
+    """Fetch all store metadata including location and capacity features."""
+    return f"""
+    SELECT
+        store_id, store_name, city, state,
+        CAST(lat AS DOUBLE) AS lat,
+        CAST(lng AS DOUBLE) AS lng,
+        CAST(sq_footage AS DOUBLE) AS sq_footage,
+        CAST(foot_traffic_monthly_k AS DOUBLE) AS foot_traffic_monthly_k,
+        demographic_tier,
+        CAST(inventory_capacity_pct AS DOUBLE) AS inventory_capacity_pct
+    FROM {catalog}.{schema}.stores
+    ORDER BY store_id
+    """

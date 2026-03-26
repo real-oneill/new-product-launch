@@ -5,8 +5,8 @@ For each new product, this script:
   1. Uses Databricks ai_similarity() SQL to find the top-3 most semantically
      similar existing products within the same category and subcategory.
   2. Normalizes similarity scores per new product to produce blend_ratio (%).
-  3. Writes results to samaya_madhavan.new_product_schema.lookup_blend_ratios
-     and samaya_madhavan.new_product_schema.new_products.
+  3. Writes results to evan_aws_01_catalog.new_product_schema.lookup_blend_ratios
+     and evan_aws_01_catalog.new_product_schema.new_products.
 
 Prerequisites:
   - Script 01 must have been run (product_catalog, monthly_actuals,
@@ -25,10 +25,10 @@ import pandas as pd
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementState
 
-CATALOG      = "samaya_madhavan"
+CATALOG      = "evan_aws_01_catalog"
 SCHEMA       = "new_product_schema"
 PROFILE      = os.environ.get("DATABRICKS_PROFILE", "DEFAULT")
-WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4b9b953939869799")
+WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4a29d0ae256f1d92")
 
 data_path = Path(__file__).parent / "npf-data"
 
@@ -58,7 +58,7 @@ def sql(statement: str) -> list[dict]:
 
 # %%
 # Load new products from the local CSV
-new_products_df = pd.read_csv(data_path / "new_apparel_footwear_products_5.csv")
+new_products_df = pd.read_csv(data_path / "el_new_products_5.csv")
 new_products_df = new_products_df.rename(columns={"product_id": "new_product_id"})
 print(f"New products to process: {len(new_products_df)}")
 for _, row in new_products_df.iterrows():

@@ -1,0 +1,11 @@
+store_id,store_name,city,state,lat,lng,sq_footage,foot_traffic_monthly_k,demographic_tier,inventory_capacity_pct
+S01,Sephora NYC Fifth Avenue,New York,NY,40.7549,-73.9840,3200,85.0,Luxury,0.92
+S02,Nordstrom Beverly Hills,Beverly Hills,CA,34.0676,-118.3988,4100,72.0,Luxury,0.88
+S03,Macy's Chicago State Street,Chicago,IL,41.8827,-87.6278,3800,68.0,Premium,0.81
+S04,Neiman Marcus Dallas NorthPark,Dallas,TX,32.8682,-96.7728,3500,61.0,Luxury,0.85
+S05,Sephora Miami Brickell,Miami,FL,25.7617,-80.1918,2800,58.0,Premium,0.79
+S06,Nordstrom Seattle Downtown,Seattle,WA,47.6112,-122.3373,3600,55.0,Premium,0.83
+S07,Sephora Boston Newbury Street,Boston,MA,42.3505,-71.0802,2600,52.0,Premium,0.77
+S08,Bloomingdale's Atlanta Lenox Square,Atlanta,GA,33.8483,-84.3623,3300,49.0,Premium,0.80
+S09,Neiman Marcus San Francisco,San Francisco,CA,37.7877,-122.4074,3100,63.0,Luxury,0.86
+S10,Sephora Las Vegas Caesars Forum,Las Vegas,NV,36.1147,-115.1728,2900,77.0,Premium,0.82
