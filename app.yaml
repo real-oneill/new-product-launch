@@ -1,0 +1,13 @@
+command:
+  - "python"
+  - "-m"
+  - "uvicorn"
+  - "main:app"
+  - "--host"
+  - "0.0.0.0"
+  - "--port"
+  - "8000"
+
+env:
+  - name: SQL_WAREHOUSE_ID
+    value: "4b9b953939869799"

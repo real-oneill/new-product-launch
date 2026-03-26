@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Columbia Sportswear – Launch Demand Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          keyframes: {
+            spin: { to: { transform: 'rotate(360deg)' } },
+            fadeIn: { from: { opacity: '0', transform: 'translateY(16px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+            pulse: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '.5' } },
+          },
+          animation: {
+            spin: 'spin 0.9s linear infinite',
+            'fade-in': 'fadeIn 0.4s ease-out forwards',
+            pulse: 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+        },
+      },
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    body { background-color: #F8F9FB; }
+    .slider-segment { cursor: ew-resize; user-select: none; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+
+    /* Columbia Sportswear brand colors */
+    :root {
+      --col-navy: #1B3A6B;
+      --col-navy-dark: #122850;
+      --col-red:  #C8102E;
+      --col-red-dark: #a00d24;
+    }
+    .col-btn-primary {
+      background: var(--col-navy);
+      color: white;
+      transition: background 0.15s;
+    }
+    .col-btn-primary:hover:not(:disabled) { background: var(--col-navy-dark); }
+    .col-btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+    .col-accent { color: var(--col-red); }
+    .col-border-center { border-color: var(--col-navy) !important; }
+    .col-dot-active { background: var(--col-navy) !important; }
+
+    /* Carousel */
+    .carousel-track { perspective: 1200px; }
+    .carousel-card {
+      transition: transform 0.35s cubic-bezier(0.34,1.2,0.64,1),
+                  opacity  0.35s ease,
+                  box-shadow 0.35s ease;
+      will-change: transform, opacity;
+    }
+    .carousel-card.center {
+      transform: scale(1);
+      opacity: 1;
+      z-index: 10;
+    }
+    .carousel-card.side {
+      transform: scale(0.87);
+      opacity: 0.55;
+      z-index: 5;
+    }
+    .carousel-card.side:hover {
+      opacity: 0.75;
+      cursor: pointer;
+    }
+    /* Center spotlight glow */
+    .carousel-spotlight {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -40%);
+      width: 340px;
+      height: 220px;
+      background: radial-gradient(ellipse at 50% 40%,
+        rgba(59,130,246,0.18) 0%,
+        rgba(147,197,253,0.10) 45%,
+        transparent 75%);
+      pointer-events: none;
+      border-radius: 50%;
+      filter: blur(2px);
+    }
+    /* Nav arrows */
+    .carousel-arrow {
+      transition: background 0.15s, opacity 0.2s, transform 0.15s;
+    }
+    .carousel-arrow:not(:disabled):hover {
+      background: #2563EB;
+      transform: scale(1.08);
+    }
+    .carousel-arrow:not(:disabled):hover svg { color: white; }
+    /* Dot indicators */
+    .carousel-dot { transition: all 0.25s ease; }
+
+    /* ── Genie Chat Panel ─────────────────────────────────────────────────── */
+    .chat-panel {
+      position: fixed;
+      right: 0;
+      top: 56px; /* below sticky header */
+      bottom: 0;
+      width: 380px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-left: 1px solid #e5e7eb;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.10);
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .chat-panel.open { transform: translateX(0); }
+
+    .chat-fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--col-navy);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 50;
+      box-shadow: 0 4px 16px rgba(27,58,107,0.40);
+      transition: background 0.15s, transform 0.2s, box-shadow 0.2s;
+      border: none;
+    }
+    .chat-fab:hover { background: var(--col-navy-dark); transform: scale(1.07); box-shadow: 0 6px 22px rgba(27,58,107,0.50); }
+    .chat-fab.panel-open { right: 396px; }
+
+    .chat-msg-user {
+      align-self: flex-end;
+      background: var(--col-navy);
+      color: white;
+      border-radius: 16px 16px 4px 16px;
+      padding: 9px 13px;
+      max-width: 85%;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .chat-msg-genie {
+      align-self: flex-start;
+      background: #F1F5F9;
+      color: #1e293b;
+      border-radius: 16px 16px 16px 4px;
+      padding: 9px 13px;
+      max-width: 90%;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .chat-msg-error {
+      align-self: flex-start;
+      background: #FEF2F2;
+      color: #b91c1c;
+      border-radius: 10px;
+      padding: 8px 12px;
+      max-width: 90%;
+      font-size: 12px;
+    }
+    .chat-sql-block {
+      margin-top: 8px;
+      background: #1e293b;
+      color: #93c5fd;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .chat-bubble-thinking {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 10px 14px;
+    }
+    .chat-bubble-thinking span {
+      width: 7px; height: 7px;
+      background: #94a3b8;
+      border-radius: 50%;
+      animation: blink 1.2s infinite;
+    }
+    .chat-bubble-thinking span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-bubble-thinking span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+    .sample-chip {
+      display: inline-block;
+      background: #EFF6FF;
+      color: #1d4ed8;
+      border: 1px solid #BFDBFE;
+      border-radius: 20px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      line-height: 1.4;
+    }
+    .sample-chip:hover { background: #DBEAFE; border-color: #93c5fd; }
+  </style>
+</head>
+
+<body class="font-sans min-h-screen flex flex-col" x-data="forecaster()">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Columbia mountain logo mark -->
+        <div class="flex items-center justify-center flex-shrink-0" style="width:36px;height:36px;background:var(--col-navy);border-radius:6px;">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2 L22 20 H2 Z" opacity="0.9"/>
+            <path d="M12 7 L18 20 H6 Z" fill="white" opacity="0.25"/>
+            <path d="M8 20 L12 12 L16 20 Z" fill="white" opacity="0.35"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <p class="text-sm font-bold text-gray-900 leading-none tracking-tight">Columbia Sportswear</p>
+          <p class="text-xs leading-none mt-0.5 font-medium" style="color:var(--col-red)">Launch Demand Intelligence</p>
+        </div>
+      </div>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--col-navy)">
+        <span class="text-xs font-semibold text-white">SM</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main Content ─────────────────────────────────────────────────────── -->
+  <main class="flex-1 overflow-y-auto pb-24">
+    <div class="max-w-5xl mx-auto px-6 pt-10">
+
+      <!-- Page Title -->
+      <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 tracking-tight">New Product Launch Forecaster</h1>
+        <p class="mt-2 text-sm text-gray-500">Select a product to forecast retail demand using AI-matched reference products and the volume prediction model</p>
+      </div>
+
+      <!-- Error banner -->
+      <div x-show="productError" x-cloak
+        class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+        <svg class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <div>
+          <p class="text-sm font-semibold text-red-700">Could not load products</p>
+          <p class="text-xs text-red-600 mt-0.5" x-text="productError"></p>
+          <p class="text-xs text-red-500 mt-1">Ensure the Databricks tables are populated and the warehouse is running.</p>
+        </div>
+      </div>
+
+      <!-- ── Product Carousel ──────────────────────────────────────────── -->
+
+      <!-- Loading skeleton (3 cards) -->
+      <div x-show="loadingProducts" class="flex items-center justify-center gap-4 mb-8 px-16">
+        <div class="bg-white rounded-xl p-5 border border-gray-100 animate-pulse opacity-50 flex-1 max-w-[200px]">
+          <div class="w-8 h-8 rounded-lg bg-gray-100 mb-3"></div>
+          <div class="h-2.5 bg-gray-100 rounded mb-2 w-3/4"></div>
+          <div class="h-2 bg-gray-50 rounded w-full mb-1"></div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-gray-200 animate-pulse flex-1 max-w-[240px]">
+          <div class="w-10 h-10 rounded-lg bg-gray-200 mb-3"></div>
+          <div class="h-3 bg-gray-200 rounded mb-2 w-3/4"></div>
+          <div class="h-2 bg-gray-100 rounded w-full mb-1"></div>
+          <div class="h-2 bg-gray-100 rounded w-2/3"></div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-gray-100 animate-pulse opacity-50 flex-1 max-w-[200px]">
+          <div class="w-8 h-8 rounded-lg bg-gray-100 mb-3"></div>
+          <div class="h-2.5 bg-gray-100 rounded mb-2 w-3/4"></div>
+          <div class="h-2 bg-gray-50 rounded w-full mb-1"></div>
+        </div>
+      </div>
+
+      <!-- Carousel -->
+      <div x-show="!loadingProducts && products.length > 0" class="relative mb-10 select-none">
+
+        <!-- Spotlight glow behind center card -->
+        <div class="carousel-spotlight" aria-hidden="true"></div>
+
+        <!-- Left arrow -->
+        <button @click="carouselPrev()"
+          :disabled="carouselIndex === 0"
+          class="carousel-arrow absolute left-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center"
+          :class="carouselIndex === 0 ? 'opacity-30 cursor-not-allowed' : 'opacity-100 cursor-pointer'">
+          <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+
+        <!-- 3-card track -->
+        <div class="carousel-track flex items-center justify-center gap-4 px-14">
+
+          <!-- LEFT card -->
+          <div class="carousel-card side flex-1 max-w-[210px]"
+            :class="carouselIndex > 0 ? 'visible' : 'invisible pointer-events-none'"
+            @click="carouselIndex > 0 && centerCard(carouselIndex - 1)">
+            <template x-if="carouselIndex > 0 && products[carouselIndex - 1]">
+              <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm h-full">
+                <div class="mb-3">
+                  <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
+                    <svg class="w-4.5 h-4.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                  </div>
+                </div>
+                <p class="text-xs font-semibold text-gray-700 mb-1 leading-snug line-clamp-2"
+                  x-text="products[carouselIndex - 1].name"></p>
+                <p class="text-xs text-gray-400 leading-relaxed line-clamp-2"
+                  x-text="products[carouselIndex - 1].description"></p>
+              </div>
+            </template>
+          </div>
+
+          <!-- CENTER card (spotlight) -->
+          <div class="carousel-card center flex-1 max-w-[280px]"
+            x-show="products[carouselIndex]">
+            <div class="bg-white rounded-2xl p-6 border-2 border-blue-500 cursor-default"
+              style="box-shadow: 0 0 0 4px rgba(59,130,246,0.10), 0 20px 40px rgba(59,130,246,0.16), 0 4px 12px rgba(0,0,0,0.08)">
+              <div class="mb-4">
+                <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                  </svg>
+                </div>
+              </div>
+              <p class="text-sm font-bold text-blue-700 mb-2 leading-snug line-clamp-2"
+                x-text="products[carouselIndex]?.name"></p>
+              <p class="text-xs text-gray-500 leading-relaxed line-clamp-3"
+                x-text="products[carouselIndex]?.description"></p>
+              <div class="mt-3 flex items-center justify-between">
+                <span class="text-xs text-gray-400" x-show="products[carouselIndex]?.price_usd">
+                  $<span x-text="Number(products[carouselIndex]?.price_usd).toFixed(2)"></span>
+                </span>
+                <span class="flex items-center gap-1 text-xs font-semibold text-blue-600">
+                  <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                  Selected
+                </span>
+              </div>
+              <!-- Progress bar accent -->
+              <div class="mt-4 h-0.5 rounded-full bg-blue-100 overflow-hidden">
+                <div class="h-full bg-blue-500 rounded-full" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT card -->
+          <div class="carousel-card side flex-1 max-w-[210px]"
+            :class="carouselIndex < products.length - 1 ? 'visible' : 'invisible pointer-events-none'"
+            @click="carouselIndex < products.length - 1 && centerCard(carouselIndex + 1)">
+            <template x-if="carouselIndex < products.length - 1 && products[carouselIndex + 1]">
+              <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm h-full">
+                <div class="mb-3">
+                  <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
+                    <svg class="w-4.5 h-4.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                  </div>
+                </div>
+                <p class="text-xs font-semibold text-gray-700 mb-1 leading-snug line-clamp-2"
+                  x-text="products[carouselIndex + 1].name"></p>
+                <p class="text-xs text-gray-400 leading-relaxed line-clamp-2"
+                  x-text="products[carouselIndex + 1].description"></p>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Right arrow -->
+        <button @click="carouselNext()"
+          :disabled="carouselIndex >= products.length - 1"
+          class="carousel-arrow absolute right-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center"
+          :class="carouselIndex >= products.length - 1 ? 'opacity-30 cursor-not-allowed' : 'opacity-100 cursor-pointer'">
+          <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+
+        <!-- Dot indicators -->
+        <div class="flex items-center justify-center gap-1.5 mt-5">
+          <template x-for="(p, i) in products" :key="p.id">
+            <button @click="centerCard(i)"
+              class="carousel-dot rounded-full"
+              :class="i === carouselIndex
+                ? 'w-5 h-2 bg-blue-600'
+                : 'w-2 h-2 bg-gray-300 hover:bg-gray-400'">
+            </button>
+          </template>
+        </div>
+
+        <!-- Product counter -->
+        <p class="text-center text-xs text-gray-400 mt-2">
+          <span x-text="carouselIndex + 1"></span> of <span x-text="products.length"></span> products
+        </p>
+      </div>
+
+      <!-- Add New Product button -->
+      <div class="flex justify-center mb-8 -mt-2">
+        <button @click="openAddModal()"
+          class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 hover:border-blue-400 transition-all shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add New Product
+        </button>
+      </div>
+
+      <!-- ── Reference Products ────────────────────────────────────────── -->
+      <div class="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+        <div class="mb-5">
+          <h2 class="text-base font-semibold text-gray-900">Reference Products</h2>
+          <p class="text-sm text-gray-500 mt-0.5">
+            Analog products matched by AI similarity – adjust relevance weights to fine-tune the forecast
+          </p>
+        </div>
+
+        <!-- Loading reference products -->
+        <div x-show="loadingRefProducts" class="space-y-3">
+          <template x-for="i in [1,2,3]" :key="i">
+            <div class="border border-gray-100 rounded-lg p-4 flex items-start gap-4 animate-pulse">
+              <div class="w-12 h-14 rounded-lg bg-gray-100 flex-shrink-0"></div>
+              <div class="flex-1">
+                <div class="h-3 bg-gray-100 rounded w-1/2 mb-2"></div>
+                <div class="h-2 bg-gray-50 rounded w-full mb-1"></div>
+                <div class="h-2 bg-gray-50 rounded w-3/4"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Reference product error -->
+        <div x-show="!loadingRefProducts && refProductError" x-cloak
+          class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
+          <span x-text="refProductError"></span>
+        </div>
+
+        <!-- Reference product list -->
+        <div x-show="!loadingRefProducts && !refProductError && referenceProducts.length > 0" class="space-y-3">
+          <template x-for="(ref, index) in referenceProducts" :key="ref.product_id">
+            <div class="border border-gray-200 rounded-lg p-4 flex items-start gap-4">
+              <div class="flex-shrink-0 w-12 h-14 rounded-lg flex flex-col items-center justify-center"
+                :style="`background: ${ref.badgeColor}`">
+                <span class="text-xl font-bold text-white leading-none" x-text="ref.match"></span>
+                <span class="text-xs text-blue-100 leading-none mt-0.5">match</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-900" x-text="ref.name"></p>
+                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed line-clamp-2" x-text="ref.description"></p>
+                <div class="mt-2 flex items-center gap-1 text-xs text-gray-500">
+                  <span>Relevance Weight:</span>
+                  <span class="font-semibold text-blue-600" x-text="`${ref.weight.toFixed(1)}%`"></span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Allocation Slider -->
+        <div x-show="!loadingRefProducts && referenceProducts.length > 1" class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-gray-900">Allocation Slider</span>
+            <span class="text-xs text-gray-400">Drag segments to adjust weights</span>
+          </div>
+          <div class="relative h-12 flex rounded-lg overflow-hidden select-none" id="sliderBar">
+            <template x-for="(ref, i) in referenceProducts" :key="ref.product_id">
+              <div class="slider-segment h-full flex items-center justify-center text-sm font-semibold text-white relative"
+                :style="`width: ${ref.weight}%; background: ${ref.sliderColor}`"
+                @mousedown="startDrag($event, i)"
+                @touchstart.prevent="startDrag($event, i)"
+                x-text="`${Math.round(ref.weight)}%`">
+                <div x-show="i < referenceProducts.length - 1"
+                  class="absolute right-0 top-0 h-full w-0.5"
+                  style="background: rgba(255,255,255,0.35)"></div>
+              </div>
+            </template>
+          </div>
+          <div class="flex mt-2">
+            <template x-for="ref in referenceProducts" :key="ref.product_id">
+              <div class="flex items-center justify-center text-xs text-gray-500 truncate px-1"
+                :style="`width: ${ref.weight}%`"
+                x-text="ref.shortName"></div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Custom target override -->
+        <div x-show="!loadingRefProducts && referenceProducts.length > 0" class="mt-5 pt-5 border-t border-gray-100 flex items-center gap-4">
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-600 mb-1">6-Month Unit Target Override <span class="text-gray-400">(optional – leave blank to auto-compute from reference products)</span></label>
+            <input type="number" x-model.number="customUnitsTarget" placeholder="e.g. 1500"
+              class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Forecast Results (state: complete) ──────────────────────── -->
+      <div x-show="forecastState === 'complete'" x-cloak
+        x-transition:enter="transition ease-out duration-500"
+        x-transition:enter-start="opacity-0 translate-y-4"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="bg-white border border-gray-200 rounded-xl p-6 mb-6"
+        id="forecastResults">
+
+        <!-- Section title -->
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-green-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </span>
+          <h2 class="text-lg font-bold text-gray-900">Launch Demand Forecast</h2>
+        </div>
+        <p class="text-sm text-gray-500 mb-6">
+          Projected demand for <strong x-text="selectedProduct?.name ?? ''"></strong> based on
+          <span x-text="referenceProducts.length"></span> similar reference products
+        </p>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-4 gap-4 mb-8">
+          <!-- Projected Units -->
+          <div class="rounded-xl p-4 border-l-4 border-blue-500 bg-blue-50">
+            <div class="flex items-center gap-1.5 mb-2">
+              <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+              </svg>
+              <span class="text-xs font-medium text-blue-700">Projected Units</span>
+            </div>
+            <p class="text-3xl font-bold text-blue-700" x-text="forecastResult ? forecastResult.total_6m_units.toLocaleString() : '—'"></p>
+            <p class="text-xs text-blue-500 mt-1">First 6 months</p>
+          </div>
+          <!-- Projected Revenue -->
+          <div class="rounded-xl p-4 border-l-4 border-green-500 bg-green-50">
+            <div class="flex items-center gap-1.5 mb-2">
+              <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-xs font-medium text-green-700">Projected Revenue</span>
+            </div>
+            <p class="text-3xl font-bold text-green-700" x-text="projectedRevenue"></p>
+            <p class="text-xs text-green-600 mt-1" x-text="selectedProduct?.price_usd ? `At $${Number(selectedProduct.price_usd).toFixed(2)} per unit` : 'Based on unit forecast'"></p>
+          </div>
+          <!-- Confidence Score -->
+          <div class="rounded-xl p-4 border-l-4 border-purple-500 bg-purple-50">
+            <div class="flex items-center gap-1.5 mb-2">
+              <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              <span class="text-xs font-medium text-purple-700">Confidence Score</span>
+            </div>
+            <p class="text-3xl font-bold text-purple-700"
+              x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></p>
+            <p class="text-xs text-purple-500 mt-1">Based on AI similarity</p>
+          </div>
+          <!-- Peak Demand -->
+          <div class="rounded-xl p-4 border-l-4 border-orange-400 bg-orange-50">
+            <div class="flex items-center gap-1.5 mb-2">
+              <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+              </svg>
+              <span class="text-xs font-medium text-orange-600">Peak Demand</span>
+            </div>
+            <p class="text-3xl font-bold text-orange-500"
+              x-text="forecastResult ? 'Month ' + forecastResult.peak_month : '—'"></p>
+            <p class="text-xs text-orange-400 mt-1"
+              x-text="forecastResult ? forecastResult.peak_units.toLocaleString() + ' units expected' : 'Expected peak period'"></p>
+          </div>
+        </div>
+
+        <!-- ── How This Forecast Was Built ──────────────────────────── -->
+        <div class="mb-6 border border-gray-200 rounded-xl overflow-hidden">
+          <!-- Collapsible header -->
+          <button @click="showMethodology = !showMethodology"
+            class="w-full flex items-center justify-between px-5 py-3.5 bg-gray-50 hover:bg-gray-100 transition-colors text-left">
+            <div class="flex items-center gap-2.5">
+              <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:var(--col-navy)">
+                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <span class="text-sm font-semibold text-gray-800">How this forecast was built</span>
+              <span class="text-xs text-gray-400 font-normal">— step-by-step methodology</span>
+            </div>
+            <svg class="w-4 h-4 text-gray-400 transition-transform duration-200"
+              :class="showMethodology ? 'rotate-180' : ''"
+              fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <!-- Body -->
+          <div x-show="showMethodology"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 -translate-y-2"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            class="px-5 py-5 space-y-5 bg-white">
+
+            <!-- Step 1 — Volume prediction -->
+            <div class="flex gap-4">
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">1</div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-800 mb-1">Volume — 6-month unit target</p>
+                <p class="text-xs text-gray-500 leading-relaxed mb-2">
+                  The <span class="font-medium text-gray-700">new_product_forecasting</span> model predicted
+                  <span class="font-bold" style="color:var(--col-navy)" x-text="forecastResult ? forecastResult.blended_6m_target.toLocaleString() + ' units' : '—'"></span>
+                  over 6 months. Inputs:
+                </p>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+                  <div class="flex items-center gap-1.5 text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0"></span>
+                    Brand: <span class="font-medium text-gray-800 ml-1" x-text="selectedProduct?.brand ?? '—'"></span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0"></span>
+                    Category: <span class="font-medium text-gray-800 ml-1" x-text="selectedProduct?.category ?? '—'"></span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0"></span>
+                    Subcategory: <span class="font-medium text-gray-800 ml-1" x-text="selectedProduct?.subcategory ?? '—'"></span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0"></span>
+                    Price: <span class="font-medium text-gray-800 ml-1" x-text="selectedProduct?.price_usd ? '$' + Number(selectedProduct.price_usd).toFixed(2) : '—'"></span>
+                  </div>
+                  <div class="col-span-2 flex items-start gap-1.5 text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0 mt-0.5"></span>
+                    Retail metrics (brand strength, door count, ecom share, etc.) —
+                    blended from <span class="font-medium text-gray-800 mx-1" x-text="referenceProducts.length"></span> reference products using their blend weights
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-100"></div>
+
+            <!-- Step 2 — Shape -->
+            <div class="flex gap-4">
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">2</div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-800 mb-1">Shape — monthly demand distribution</p>
+                <p class="text-xs text-gray-500 leading-relaxed mb-2">
+                  The temporal curve was derived from historical 6-month sales patterns of
+                  <span class="font-medium text-gray-700" x-text="referenceProducts.length"></span> reference products,
+                  weighted by their blend ratios:
+                </p>
+                <div class="space-y-1.5">
+                  <template x-for="ref in referenceProducts" :key="ref.product_id">
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="w-2 h-2 rounded-full flex-shrink-0" :style="`background:${ref.sliderColor}`"></span>
+                      <span class="font-medium text-gray-700 truncate max-w-48" x-text="ref.name"></span>
+                      <span class="text-gray-400 flex-shrink-0">·</span>
+                      <span class="text-gray-500 flex-shrink-0"><span class="font-semibold text-gray-700" x-text="ref.match"></span>% AI match</span>
+                      <span class="text-gray-400 flex-shrink-0">·</span>
+                      <span class="flex-shrink-0" :style="`color:var(--col-navy)`"><span class="font-semibold" x-text="ref.weight.toFixed(1)"></span>% blend weight</span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-100"></div>
+
+            <!-- Step 3 — Monthly units -->
+            <div class="flex gap-4">
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-navy)">3</div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-800 mb-1">Monthly units = Volume × Shape</p>
+                <p class="text-xs text-gray-500 mb-2">
+                  Each month's forecast = predicted 6-month total ×  that month's share of demand:
+                </p>
+                <div class="grid grid-cols-3 gap-2">
+                  <template x-for="row in forecastResult?.monthly_forecast ?? []" :key="row.month">
+                    <div class="bg-gray-50 rounded-lg px-3 py-2 text-xs">
+                      <p class="text-gray-500 mb-0.5">Month <span x-text="row.month"></span></p>
+                      <p class="font-mono text-gray-700">
+                        <span x-text="forecastResult.blended_6m_target.toLocaleString()"></span>
+                        <span class="text-gray-400"> × </span>
+                        <span x-text="row.pct + '%'"></span>
+                      </p>
+                      <p class="font-bold mt-0.5" style="color:var(--col-navy)" x-text="'= ' + row.units.toLocaleString() + ' units'"></p>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-100"></div>
+
+            <!-- Step 4 — Confidence -->
+            <div class="flex gap-4">
+              <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5" style="background:var(--col-red)">4</div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-800 mb-1">
+                  Confidence:
+                  <span class="font-bold" style="color:var(--col-red)" x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></span>
+                </p>
+                <p class="text-xs text-gray-500 leading-relaxed">
+                  Computed as the average <span class="font-medium text-gray-700">AI description similarity</span>
+                  (cosine similarity via <code class="bg-gray-100 px-1 rounded text-xs">ai_similarity()</code>)
+                  between <em x-text="selectedProduct?.name ?? 'this product'"></em> and its
+                  <span x-text="referenceProducts.length"></span> reference products.
+                  A score above 80% indicates strong analogical matches; below 70% suggests
+                  wider uncertainty in the forecast.
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Charts Row 1: Line + Donut -->
+        <div class="grid grid-cols-2 gap-6 mb-6">
+          <!-- Monthly Demand Projection -->
+          <div>
+            <p class="text-sm font-semibold text-gray-900 mb-0.5">Monthly Demand Projection</p>
+            <p class="text-xs text-gray-400 mb-3">Projected unit sales over the 6-month launch window</p>
+            <div class="border border-gray-100 rounded-lg p-3" style="height:220px">
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+          <!-- Reference Product Influence -->
+          <div>
+            <p class="text-sm font-semibold text-gray-900 mb-0.5">Reference Product Influence</p>
+            <p class="text-xs text-gray-400 mb-3">Relevance weight distribution across similar products</p>
+            <div class="border border-gray-100 rounded-lg p-3 flex flex-col" style="height:220px">
+              <div class="flex-1 flex items-center justify-center">
+                <div style="height:140px; width:140px">
+                  <canvas id="donutChart"></canvas>
+                </div>
+              </div>
+              <!-- Legend -->
+              <div class="space-y-1 mt-2">
+                <template x-for="(ref, i) in referenceProducts" :key="ref.product_id">
+                  <div class="flex items-center justify-between text-xs text-gray-600">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                        :style="`background: ${ref.sliderColor}`"></span>
+                      <span x-text="ref.shortName" class="truncate max-w-32"></span>
+                    </div>
+                    <span class="font-semibold ml-2" x-text="`${ref.weight.toFixed(1)}%`"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: Grouped Bar -->
+        <div class="mb-6">
+          <p class="text-sm font-semibold text-gray-900 mb-0.5">Reference Product Comparison</p>
+          <p class="text-xs text-gray-400 mb-3">AI similarity scores and relevance weights of reference products</p>
+          <div class="border border-gray-100 rounded-lg p-4" style="height:220px">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Key Insights -->
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-5">
+          <p class="text-sm font-bold text-gray-900 mb-3">Key Insights</p>
+          <ul class="space-y-2">
+            <li class="flex items-start gap-2 text-sm text-gray-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              Peak demand is expected in <strong x-text="forecastResult ? 'Month ' + forecastResult.peak_month : '—'"></strong>,
+              with approximately <strong x-text="forecastResult ? forecastResult.peak_units.toLocaleString() + ' units' : '—'"></strong> projected.
+            </li>
+            <li class="flex items-start gap-2 text-sm text-gray-700" x-show="topRefProduct">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              <strong x-text="topRefProduct?.shortName ?? ''"></strong> has the highest influence at
+              <strong x-text="topRefProduct ? topRefProduct.weight.toFixed(1) + '%' : ''"></strong> relevance weight,
+              indicating strong similarity to <span x-text="selectedProduct?.name ?? ''"></span>.
+            </li>
+            <li class="flex items-start gap-2 text-sm text-gray-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              The forecast confidence score of
+              <strong x-text="forecastResult ? Math.round(forecastResult.confidence * 100) + '%' : '—'"></strong>
+              reflects the average AI-computed product description similarity.
+            </li>
+            <li class="flex items-start gap-2 text-sm text-gray-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0"></span>
+              Recommended initial inventory: <strong x-text="initialInventory"></strong> units to cover the first 2 months of demand.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ── Sticky Footer ───────────────────────────────────────────────────── -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-20">
+    <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-10">
+        <div>
+          <p class="text-xs text-gray-400">Selected Product</p>
+          <p class="text-sm font-semibold text-gray-900 mt-0.5" x-text="selectedProduct?.name ?? '—'"></p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400">Reference Products</p>
+          <p class="text-sm font-semibold text-gray-900 mt-0.5"
+            x-text="loadingRefProducts ? 'Loading…' : `${referenceProducts.length} products`"></p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400">Model Status</p>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="w-2 h-2 rounded-full"
+              :class="forecastState === 'running' ? 'bg-amber-400' : forecastState === 'complete' ? 'bg-green-500' : 'bg-gray-300'"></span>
+            <span class="text-sm font-semibold text-gray-900"
+              x-text="forecastState === 'running' ? 'Computing…' : forecastState === 'complete' ? 'Done' : 'Ready'"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run Demand Button – three states -->
+      <button x-show="forecastState === 'idle'"
+        @click="runDemand()"
+        :disabled="!selectedProduct || loadingRefProducts || referenceProducts.length === 0"
+        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg transition-colors col-btn-primary">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+        Run Demand Forecast
+      </button>
+
+      <button x-show="forecastState === 'running'" x-cloak disabled
+        class="flex items-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-500 text-sm font-semibold rounded-lg cursor-not-allowed">
+        <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        Computing…
+      </button>
+
+      <button x-show="forecastState === 'complete'" x-cloak @click="runDemand()"
+        class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-semibold rounded-lg col-btn-primary">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+        Re-run Forecast
+      </button>
+    </div>
+  </footer>
+
+  <!-- ── Add New Product Modal ──────────────────────────────────────────── -->
+  <div x-show="showAddModal" x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0">
+
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" @click="closeAddModal()"></div>
+
+    <!-- Modal card -->
+    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
+      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+      x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+      @click.stop>
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-gray-900">Add New Product</h2>
+            <p class="text-xs text-gray-400">Fill in the product details to add it to the forecast lineup</p>
+          </div>
+        </div>
+        <button @click="closeAddModal()" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center transition-colors">
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="overflow-y-auto flex-1 px-6 py-5">
+        <div class="space-y-5">
+
+          <!-- Title (full width) -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">Product Title <span class="text-red-400">*</span></label>
+            <input type="text" x-model="newProductForm.title" placeholder="e.g. UrbanPeak Trail Running Shoe - Midnight"
+              class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              :class="formErrors.title ? 'border-red-300 bg-red-50' : ''" />
+            <p x-show="formErrors.title" class="text-xs text-red-500 mt-1" x-text="formErrors.title"></p>
+          </div>
+
+          <!-- Brand + Price -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Brand <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.brand"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition"
+                :class="formErrors.brand ? 'border-red-300' : ''">
+                <option value="">Select brand…</option>
+                <template x-for="b in formOptions.brands" :key="b">
+                  <option :value="b" x-text="b"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.brand" class="text-xs text-red-500 mt-1" x-text="formErrors.brand"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Price (USD) <span class="text-red-400">*</span></label>
+              <input type="number" min="0" step="0.01" x-model.number="newProductForm.price_usd" placeholder="e.g. 89.99"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                :class="formErrors.price_usd ? 'border-red-300 bg-red-50' : ''" />
+              <p x-show="formErrors.price_usd" class="text-xs text-red-500 mt-1" x-text="formErrors.price_usd"></p>
+            </div>
+          </div>
+
+          <!-- Category + Subcategory -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Category <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.category" @change="newProductForm.subcategory = ''"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition"
+                :class="formErrors.category ? 'border-red-300' : ''">
+                <option value="">Select category…</option>
+                <template x-for="c in Object.keys(formOptions.subcategories)" :key="c">
+                  <option :value="c" x-text="c"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.category" class="text-xs text-red-500 mt-1" x-text="formErrors.category"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Subcategory <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.subcategory" :disabled="!newProductForm.category"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition disabled:opacity-50"
+                :class="formErrors.subcategory ? 'border-red-300' : ''">
+                <option value="">Select subcategory…</option>
+                <template x-for="s in (formOptions.subcategories[newProductForm.category] || [])" :key="s">
+                  <option :value="s" x-text="s"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.subcategory" class="text-xs text-red-500 mt-1" x-text="formErrors.subcategory"></p>
+            </div>
+          </div>
+
+          <!-- Gender + Season -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Gender <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.gender"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition">
+                <option value="">Select…</option>
+                <template x-for="g in formOptions.genders" :key="g">
+                  <option :value="g" x-text="g"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.gender" class="text-xs text-red-500 mt-1" x-text="formErrors.gender"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Season <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.season"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition">
+                <option value="">Select…</option>
+                <template x-for="s in formOptions.seasons" :key="s">
+                  <option :value="s" x-text="s"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.season" class="text-xs text-red-500 mt-1" x-text="formErrors.season"></p>
+            </div>
+          </div>
+
+          <!-- Fit + Price Tier -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Fit <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.fit"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition">
+                <option value="">Select…</option>
+                <template x-for="f in formOptions.fits" :key="f">
+                  <option :value="f" x-text="f"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.fit" class="text-xs text-red-500 mt-1" x-text="formErrors.fit"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Price Tier <span class="text-red-400">*</span></label>
+              <select x-model="newProductForm.price_tier"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition">
+                <option value="">Select…</option>
+                <template x-for="t in formOptions.priceTiers" :key="t">
+                  <option :value="t" x-text="t"></option>
+                </template>
+              </select>
+              <p x-show="formErrors.price_tier" class="text-xs text-red-500 mt-1" x-text="formErrors.price_tier"></p>
+            </div>
+          </div>
+
+          <!-- Color + Material (optional) -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Color <span class="text-gray-400 font-normal">(optional)</span></label>
+              <input type="text" x-model="newProductForm.color" placeholder="e.g. Midnight Navy"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Material <span class="text-gray-400 font-normal">(optional)</span></label>
+              <input type="text" x-model="newProductForm.material" placeholder="e.g. Recycled Mesh"
+                class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" />
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">
+              Description <span class="text-gray-400 font-normal">(optional – used for AI similarity matching)</span>
+            </label>
+            <textarea x-model="newProductForm.description" rows="3"
+              placeholder="Describe the product's key features, target use case, and performance attributes…"
+              class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"></textarea>
+            <p class="text-xs text-gray-400 mt-1">A detailed description improves AI matching accuracy. Leave blank to auto-generate.</p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
+        <p x-show="addProductError" class="text-xs text-red-600 font-medium" x-text="addProductError"></p>
+        <div class="flex items-center gap-3 ml-auto">
+          <button @click="closeAddModal()"
+            class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+            Cancel
+          </button>
+          <button @click="saveNewProduct()"
+            :disabled="savingProduct"
+            class="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white rounded-lg transition-colors"
+            :class="savingProduct ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'">
+            <svg x-show="savingProduct" class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span x-text="savingProduct ? 'Finding matches…' : 'Save Product'"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Alpine.js Logic ─────────────────────────────────────────────────── -->
+  <!-- ── Genie Chat FAB ──────────────────────────────────────────────────── -->
+  <button class="chat-fab" :class="chatOpen && 'panel-open'" @click="toggleChat()"
+    :title="chatOpen ? 'Close Genie chat' : 'Ask Genie'">
+    <!-- Sparkle / chat icon — swaps depending on open state -->
+    <svg x-show="!chatOpen" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.847a4.5 4.5 0 003.09 3.09L15.75 12l-2.847.813a4.5 4.5 0 00-3.09 3.09z"/>
+    </svg>
+    <svg x-show="chatOpen" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+    </svg>
+  </button>
+
+  <!-- ── Genie Chat Panel ─────────────────────────────────────────────────── -->
+  <aside class="chat-panel" :class="chatOpen && 'open'">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 flex-shrink-0"
+      style="background:var(--col-navy)">
+      <div class="flex items-center gap-2.5">
+        <!-- Genie sparkle icon -->
+        <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.847a4.5 4.5 0 003.09 3.09L15.75 12l-2.847.813a4.5 4.5 0 00-3.09 3.09z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-white leading-none">Genie</p>
+          <p class="text-xs text-blue-200 mt-0.5 leading-none">New Product Forecasting Analysis</p>
+        </div>
+      </div>
+      <!-- Mode toggle -->
+      <div class="flex items-center bg-white/15 rounded-lg p-0.5 gap-0.5">
+        <button @click="setChatMode('chat')"
+          class="text-xs px-2.5 py-1 rounded-md font-medium transition-all"
+          :class="chatMode==='chat' ? 'bg-white text-blue-900' : 'text-white/80 hover:text-white'">
+          Chat
+        </button>
+        <button @click="setChatMode('agent')"
+          class="text-xs px-2.5 py-1 rounded-md font-medium transition-all"
+          :class="chatMode==='agent' ? 'bg-white text-blue-900' : 'text-white/80 hover:text-white'">
+          Agent
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode description strip -->
+    <div class="px-4 py-2 flex-shrink-0 border-b border-gray-100 bg-gray-50">
+      <p class="text-xs text-gray-500" x-show="chatMode==='chat'">
+        <span class="font-semibold text-gray-700">Chat mode</span> — Maintains conversation context across messages.
+      </p>
+      <p class="text-xs text-gray-500" x-show="chatMode==='agent'" x-cloak>
+        <span class="font-semibold text-gray-700">Agent mode</span> — Each question starts a fresh thread for independent analysis.
+      </p>
+    </div>
+
+    <!-- Messages area -->
+    <div class="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3" x-ref="chatMessages">
+
+      <!-- Welcome / sample questions -->
+      <template x-if="chatMessages.length === 0">
+        <div class="flex flex-col gap-3">
+          <div class="chat-msg-genie">
+            Hi! I'm Genie — ask me anything about new product demand forecasting, reference products, sales history, or model performance.
+          </div>
+          <p class="text-xs text-gray-400 font-medium px-1">Try asking:</p>
+          <div class="flex flex-wrap gap-2">
+            <template x-for="q in sampleQuestions" :key="q">
+              <button class="sample-chip" @click="useSampleQuestion(q)" x-text="q"></button>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <!-- Message bubbles -->
+      <template x-for="(msg, i) in chatMessages" :key="i">
+        <div class="flex flex-col gap-1">
+          <div :class="msg.role === 'user' ? 'chat-msg-user' : (msg.error ? 'chat-msg-error' : 'chat-msg-genie')"
+            x-text="msg.text">
+          </div>
+          <!-- SQL block (if genie returned a query) -->
+          <template x-if="msg.role === 'genie' && msg.sql">
+            <details class="self-start max-w-[90%]">
+              <summary class="text-xs text-blue-600 cursor-pointer hover:text-blue-800 px-1 select-none">
+                View SQL
+              </summary>
+              <div class="chat-sql-block" x-text="msg.sql"></div>
+            </details>
+          </template>
+        </div>
+      </template>
+
+      <!-- Thinking indicator -->
+      <div x-show="chatLoading" x-cloak class="chat-msg-genie p-0">
+        <div class="chat-bubble-thinking">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input area -->
+    <div class="flex-shrink-0 border-t border-gray-100 px-3 py-3 bg-white">
+      <!-- Clear chat link -->
+      <div class="flex justify-between items-center mb-2" x-show="chatMessages.length > 0">
+        <span class="text-xs text-gray-400">
+          <span x-text="chatMessages.filter(m=>m.role==='user').length"></span> message<span x-show="chatMessages.filter(m=>m.role==='user').length !== 1">s</span>
+        </span>
+        <button @click="clearChat()" class="text-xs text-gray-400 hover:text-red-500 transition-colors">Clear chat</button>
+      </div>
+      <div class="flex gap-2 items-end">
+        <textarea
+          x-model="chatInput"
+          @keydown.enter.prevent="if(!$event.shiftKey) sendChatMessage()"
+          placeholder="Ask about forecasts, products, trends…"
+          rows="2"
+          :disabled="chatLoading"
+          class="flex-1 text-sm border border-gray-200 rounded-xl px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:border-transparent transition"
+          style="max-height:96px; field-sizing:content;"
+          :style="chatLoading ? 'background:#f9fafb;' : ''"
+        ></textarea>
+        <button @click="sendChatMessage()" :disabled="chatLoading || !chatInput.trim()"
+          class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all col-btn-primary disabled:opacity-40">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-gray-400 mt-1.5 text-center">Enter to send · Shift+Enter for newline</p>
+    </div>
+  </aside>
+
+  <script>
+    function forecaster() {
+      return {
+        // Methodology panel
+        showMethodology: true,
+
+        // Products
+        products: [],
+        selectedProduct: null,
+        loadingProducts: true,
+        productError: null,
+        carouselIndex: 1,
+
+        // Reference products
+        referenceProducts: [],
+        loadingRefProducts: false,
+        refProductError: null,
+
+        // Forecast
+        forecastState: 'idle',   // 'idle' | 'running' | 'complete'
+        forecastResult: null,
+        customUnitsTarget: null,
+
+        // Charts
+        _lineChart: null,
+        _donutChart: null,
+        _barChart: null,
+
+        // ── Genie Chat ───────────────────────────────────────────────────
+        chatOpen: false,
+        chatMode: 'chat',           // 'chat' | 'agent'
+        chatMessages: [],
+        chatInput: '',
+        chatLoading: false,
+        chatConversationId: null,   // maintained in Chat mode
+        sampleQuestions: [
+          'Which products have the highest 6-month forecast?',
+          'What is the average demand by product category?',
+          'Show me reference product similarity scores',
+          'Which season has the highest demand?',
+          'Compare demand across brands',
+          'What are the top 3 products by projected revenue?',
+        ],
+
+        // Add product modal
+        showAddModal: false,
+        savingProduct: false,
+        addProductError: null,
+        formErrors: {},
+        newProductForm: {
+          title: '', brand: '', category: '', subcategory: '',
+          gender: '', season: '', fit: '', price_tier: '',
+          price_usd: '', color: '', material: '', description: '',
+        },
+        formOptions: {
+          brands:      ['AstraRun','CivicWorks','Coastline','EverNorth','Fieldline','NordVale','Trail&Town','UrbanPeak'],
+          genders:     ['Men','Women','Unisex'],
+          seasons:     ['All-Season','FW','SS'],
+          fits:        ['Athletic','Regular','Relaxed','Slim'],
+          priceTiers:  ['Budget','Mid','Premium'],
+          subcategories: {
+            Footwear: ['Hiking Boots','Running Shoes','Sandals'],
+            Apparel:  ['Chino Pants','Hoodies','Insulated Jackets','Jeans','Leggings','Rain Jackets','T-Shirts'],
+          },
+        },
+
+        // Slider drag
+        dragging: false,
+        dragIndex: null,
+        dragStartX: 0,
+        dragStartWeights: [],
+        sliderBarWidth: 0,
+
+        // ── Computed getters ─────────────────────────────────────────────
+        get topRefProduct() {
+          if (!this.referenceProducts.length) return null;
+          return this.referenceProducts.reduce((a, b) => a.weight > b.weight ? a : b);
+        },
+
+        get projectedRevenue() {
+          if (!this.forecastResult) return '—';
+          const units = this.forecastResult.total_6m_units;
+          const price = this.selectedProduct?.price_usd;
+          if (!price) return units.toLocaleString() + ' units';
+          const rev = units * price;
+          if (rev >= 1_000_000) return '$' + (rev / 1_000_000).toFixed(1) + 'M';
+          if (rev >= 1_000)     return '$' + (rev / 1_000).toFixed(1) + 'K';
+          return '$' + Math.round(rev).toLocaleString();
+        },
+
+        get initialInventory() {
+          if (!this.forecastResult) return '—';
+          const first2 = this.forecastResult.monthly_forecast
+            .filter(r => r.month <= 2)
+            .reduce((s, r) => s + r.units, 0);
+          return first2.toLocaleString();
+        },
+
+        // ── Lifecycle ────────────────────────────────────────────────────
+        async init() {
+          await this.loadProducts();
+        },
+
+        // ── Data loading ─────────────────────────────────────────────────
+        async loadProducts() {
+          this.loadingProducts = true;
+          this.productError = null;
+          try {
+            const resp = await fetch('/api/new-products');
+            if (!resp.ok) throw new Error(`Server error ${resp.status}: ${await resp.text()}`);
+            this.products = await resp.json();
+            this.carouselIndex = this.products.length > 1 ? 1 : 0;
+            if (this.products.length > 0) {
+              await this.selectProduct(this.products[this.carouselIndex]);
+            }
+          } catch (err) {
+            this.productError = err.message;
+          } finally {
+            this.loadingProducts = false;
+          }
+        },
+
+        // ── Carousel ─────────────────────────────────────────────────────
+        carouselPrev() {
+          if (this.carouselIndex > 0) this.centerCard(this.carouselIndex - 1);
+        },
+
+        carouselNext() {
+          if (this.carouselIndex < this.products.length - 1) this.centerCard(this.carouselIndex + 1);
+        },
+
+        async centerCard(index) {
+          this.carouselIndex = index;
+          await this.selectProduct(this.products[index]);
+        },
+
+        // ── Genie Chat methods ───────────────────────────────────────────
+        toggleChat() {
+          this.chatOpen = !this.chatOpen;
+        },
+
+        setChatMode(mode) {
+          this.chatMode = mode;
+          // Agent mode always starts fresh
+          if (mode === 'agent') {
+            this.chatConversationId = null;
+          }
+        },
+
+        clearChat() {
+          this.chatMessages = [];
+          this.chatConversationId = null;
+        },
+
+        useSampleQuestion(q) {
+          this.chatInput = q;
+          this.sendChatMessage();
+        },
+
+        async sendChatMessage() {
+          const msg = this.chatInput.trim();
+          if (!msg || this.chatLoading) return;
+
+          this.chatInput = '';
+          this.chatMessages.push({ role: 'user', text: msg });
+          this.chatLoading = true;
+
+          // Scroll to bottom
+          await this.$nextTick();
+          const el = this.$refs.chatMessages;
+          if (el) el.scrollTop = el.scrollHeight;
+
+          // In agent mode, never carry conversation_id (always fresh thread)
+          const convId = this.chatMode === 'agent' ? null : this.chatConversationId;
+
+          try {
+            const resp = await fetch('/api/genie/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: msg, conversation_id: convId }),
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.detail || `Error ${resp.status}`);
+
+            // Persist conversation_id for Chat mode
+            if (this.chatMode === 'chat' && data.conversation_id) {
+              this.chatConversationId = data.conversation_id;
+            }
+
+            this.chatMessages.push({
+              role: 'genie',
+              text: data.answer,
+              sql: data.sql_query || null,
+              error: false,
+            });
+          } catch (err) {
+            this.chatMessages.push({ role: 'genie', text: `Error: ${err.message}`, error: true });
+          } finally {
+            this.chatLoading = false;
+            await this.$nextTick();
+            const el = this.$refs.chatMessages;
+            if (el) el.scrollTop = el.scrollHeight;
+          }
+        },
+
+        async selectProduct(product) {
+          this.selectedProduct = product;
+          if (this.forecastState === 'complete') {
+            this.forecastState = 'idle';
+            this.forecastResult = null;
+          }
+          await this.loadReferenceProducts(product.id);
+        },
+
+        async loadReferenceProducts(productId) {
+          this.loadingRefProducts = true;
+          this.refProductError = null;
+          this.referenceProducts = [];
+          try {
+            const resp = await fetch(`/api/reference-products/${productId}`);
+            if (!resp.ok) throw new Error(`Server error ${resp.status}: ${await resp.text()}`);
+            const refs = await resp.json();
+
+            // Ensure weights sum to 100 (handle rounding from DB)
+            const totalWeight = refs.reduce((s, r) => s + r.blend_ratio, 0);
+            const scale = totalWeight > 0 ? 100 / totalWeight : 1;
+
+            this.referenceProducts = refs.map((r, i) => ({
+              product_id:  r.product_id,
+              match:       r.match_score,
+              name:        r.name,
+              shortName:   r.name.split(' ').slice(0, 2).join(' '),
+              description: r.description,
+              weight:      Math.round(r.blend_ratio * scale * 10) / 10,
+              badgeColor:  r.badge_color,
+              sliderColor: r.slider_color,
+            }));
+
+            // Correct any rounding so weights sum exactly to 100
+            this._normalizeWeightsTo100();
+          } catch (err) {
+            this.refProductError = err.message;
+          } finally {
+            this.loadingRefProducts = false;
+          }
+        },
+
+        _normalizeWeightsTo100() {
+          if (!this.referenceProducts.length) return;
+          const total = this.referenceProducts.reduce((s, r) => s + r.weight, 0);
+          if (Math.abs(total - 100) > 0.5) {
+            const factor = 100 / total;
+            this.referenceProducts.forEach(r => { r.weight = Math.round(r.weight * factor * 10) / 10; });
+          }
+          // Adjust last item so sum is exactly 100
+          const partialSum = this.referenceProducts.slice(0, -1).reduce((s, r) => s + r.weight, 0);
+          this.referenceProducts[this.referenceProducts.length - 1].weight =
+            Math.round((100 - partialSum) * 10) / 10;
+        },
+
+        // ── Add Product Modal ─────────────────────────────────────────────
+        openAddModal() {
+          this.newProductForm = {
+            title: '', brand: '', category: '', subcategory: '',
+            gender: '', season: '', fit: '', price_tier: '',
+            price_usd: '', color: '', material: '', description: '',
+          };
+          this.formErrors      = {};
+          this.addProductError = null;
+          this.showAddModal    = true;
+        },
+
+        closeAddModal() {
+          if (this.savingProduct) return;
+          this.showAddModal = false;
+        },
+
+        _validateForm() {
+          const f = this.newProductForm;
+          const e = {};
+          if (!f.title.trim())      e.title      = 'Title is required';
+          if (!f.brand)             e.brand      = 'Brand is required';
+          if (!f.category)          e.category   = 'Category is required';
+          if (!f.subcategory)       e.subcategory= 'Subcategory is required';
+          if (!f.gender)            e.gender     = 'Gender is required';
+          if (!f.season)            e.season     = 'Season is required';
+          if (!f.fit)               e.fit        = 'Fit is required';
+          if (!f.price_tier)        e.price_tier = 'Price tier is required';
+          if (!f.price_usd || isNaN(Number(f.price_usd)) || Number(f.price_usd) <= 0)
+                                    e.price_usd  = 'Enter a valid price';
+          this.formErrors = e;
+          return Object.keys(e).length === 0;
+        },
+
+        async saveNewProduct() {
+          if (!this._validateForm()) return;
+          this.savingProduct   = true;
+          this.addProductError = null;
+          try {
+            const resp = await fetch('/api/new-products', {
+              method:  'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body:    JSON.stringify({
+                ...this.newProductForm,
+                price_usd:   Number(this.newProductForm.price_usd),
+                color:       this.newProductForm.color    || null,
+                material:    this.newProductForm.material || null,
+                description: this.newProductForm.description || null,
+              }),
+            });
+            if (!resp.ok) {
+              const err = await resp.json();
+              throw new Error(err.detail || `Server error ${resp.status}`);
+            }
+            const created = await resp.json();
+
+            // Append to carousel and select it
+            this.products.push(created);
+            this.showAddModal = false;
+            await this.$nextTick();
+            await this.centerCard(this.products.length - 1);
+          } catch (err) {
+            this.addProductError = err.message;
+          } finally {
+            this.savingProduct = false;
+          }
+        },
+
+        // ── Slider drag ──────────────────────────────────────────────────
+        startDrag(event, segmentIndex) {
+          const touch = event.touches ? event.touches[0] : event;
+          this.dragging         = true;
+          this.dragIndex        = segmentIndex;
+          this.dragStartX       = touch.clientX;
+          this.dragStartWeights = this.referenceProducts.map(r => r.weight);
+          this.sliderBarWidth   = document.getElementById('sliderBar').offsetWidth;
+
+          const onMove = (e) => {
+            if (!this.dragging) return;
+            const t = e.touches ? e.touches[0] : e;
+            this.applyDrag(this.dragIndex, Math.round(((t.clientX - this.dragStartX) / this.sliderBarWidth) * 100));
+          };
+          const onUp = () => {
+            this.dragging = false;
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup',   onUp);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend',  onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup',   onUp);
+          window.addEventListener('touchmove', onMove, { passive: false });
+          window.addEventListener('touchend',  onUp);
+        },
+
+        applyDrag(index, dPct) {
+          const MIN  = 5;
+          const refs = this.referenceProducts;
+          const next = index + 1;
+          if (next >= refs.length) return;
+          let newLeft  = this.dragStartWeights[index] + dPct;
+          let newRight = this.dragStartWeights[next]  - dPct;
+          if (newLeft  < MIN) { newRight += MIN - newLeft;  newLeft  = MIN; }
+          if (newRight < MIN) { newLeft  += MIN - newRight; newRight = MIN; }
+          const otherTotal = this.dragStartWeights
+            .filter((_, i) => i !== index && i !== next)
+            .reduce((a, b) => a + b, 0);
+          const maxBoth = 100 - otherTotal;
+          if (newLeft + newRight > maxBoth) {
+            newLeft  = Math.max(MIN, Math.round(newLeft * maxBoth / (newLeft + newRight)));
+            newRight = Math.max(MIN, maxBoth - newLeft);
+          }
+          refs[index].weight = newLeft;
+          refs[next].weight  = newRight;
+        },
+
+        // ── Run Demand ───────────────────────────────────────────────────
+        async runDemand() {
+          if (!this.selectedProduct || this.referenceProducts.length === 0) return;
+          this.forecastState = 'running';
+
+          try {
+            const resp = await fetch('/api/run-demand', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                product_id:   this.selectedProduct.id,
+                weights:      this.referenceProducts.map(r => ({
+                  product_id: r.product_id,
+                  weight:     r.weight,
+                })),
+                units_target: this.customUnitsTarget || null,
+              }),
+            });
+
+            if (!resp.ok) {
+              const err = await resp.json();
+              throw new Error(err.detail || `Server error ${resp.status}`);
+            }
+
+            this.forecastResult = await resp.json();
+            this.forecastState  = 'complete';
+
+            await this.$nextTick();
+            this.renderCharts();
+
+            setTimeout(() => {
+              const el = document.getElementById('forecastResults');
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+
+          } catch (err) {
+            this.forecastState = 'idle';
+            alert(`Forecast error: ${err.message}`);
+          }
+        },
+
+        // ── Charts ───────────────────────────────────────────────────────
+        renderCharts() {
+          if (this._lineChart)  { this._lineChart.destroy();  this._lineChart  = null; }
+          if (this._donutChart) { this._donutChart.destroy(); this._donutChart = null; }
+          if (this._barChart)   { this._barChart.destroy();   this._barChart   = null; }
+
+          const result = this.forecastResult;
+          const labels = result.monthly_forecast.map(r => `Month ${r.month}`);
+          const units  = result.monthly_forecast.map(r => r.units);
+          const maxY   = Math.ceil(Math.max(...units) * 1.2 / 100) * 100;
+
+          // Line chart – monthly demand
+          const lineCtx = document.getElementById('lineChart').getContext('2d');
+          this._lineChart = new Chart(lineCtx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                data: units,
+                borderColor: '#3B82F6',
+                backgroundColor: 'rgba(59,130,246,0.08)',
+                borderWidth: 2.5,
+                tension: 0.45,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: '#3B82F6',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+              }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#d1d5db',
+                  padding: 8, cornerRadius: 6,
+                  callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} units` },
+                },
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#9ca3af' }, border: { display: false } },
+                y: {
+                  min: 0,
+                  max: maxY,
+                  ticks: { font: { size: 10 }, color: '#9ca3af', callback: v => v.toLocaleString() },
+                  grid: { color: '#f3f4f6' }, border: { display: false },
+                },
+              },
+            },
+          });
+
+          // Donut chart – blend weight distribution
+          const donutCtx = document.getElementById('donutChart').getContext('2d');
+          this._donutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+              labels: this.referenceProducts.map(r => r.shortName),
+              datasets: [{
+                data: this.referenceProducts.map(r => r.weight),
+                backgroundColor: this.referenceProducts.map(r => r.sliderColor),
+                borderWidth: 0,
+                hoverOffset: 4,
+              }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#d1d5db',
+                  padding: 8, cornerRadius: 6,
+                  callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toFixed(1)}%` },
+                },
+              },
+            },
+          });
+
+          // Bar chart – similarity vs weight comparison
+          const barCtx = document.getElementById('barChart').getContext('2d');
+          this._barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+              labels: this.referenceProducts.map(r => r.shortName),
+              datasets: [
+                {
+                  label: 'Similarity Score',
+                  data: this.referenceProducts.map(r => r.match),
+                  backgroundColor: '#2563EB',
+                  borderRadius: 4,
+                  barPercentage: 0.5,
+                  categoryPercentage: 0.65,
+                },
+                {
+                  label: 'Relevance Weight (%)',
+                  data: this.referenceProducts.map(r => r.weight),
+                  backgroundColor: '#93C5FD',
+                  borderRadius: 4,
+                  barPercentage: 0.5,
+                  categoryPercentage: 0.65,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 10, boxHeight: 10, padding: 14, font: { size: 11 }, color: '#6b7280' },
+                },
+                tooltip: {
+                  backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#d1d5db',
+                  padding: 8, cornerRadius: 6,
+                },
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#9ca3af' }, border: { display: false } },
+                y: {
+                  min: 0, max: 100,
+                  ticks: { stepSize: 25, font: { size: 10 }, color: '#9ca3af' },
+                  grid: { color: '#f3f4f6' }, border: { display: false },
+                },
+              },
+            },
+          });
+        },
+      };
+    }
+  </script>
+</body>
+</html>
