@@ -26,10 +26,10 @@ import pandas as pd
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementState
 
-CATALOG      = "samaya_madhavan"
+CATALOG      = "evan_aws_01_catalog"
 SCHEMA       = "new_product_schema"
 PROFILE      = os.environ.get("DATABRICKS_PROFILE", "DEFAULT")
-WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4b9b953939869799")
+WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4a29d0ae256f1d92")
 
 # Import shared forecast computation logic
 sys.path.insert(0, str(Path(__file__).parent.parent))

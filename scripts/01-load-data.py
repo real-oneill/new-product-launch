@@ -17,12 +17,17 @@ from pathlib import Path
 
 # %%
 spark = (
-    DatabricksSession.builder.profile("DEFAULT").remote(serverless=True).getOrCreate()
+    DatabricksSession.builder.profile("fevm-evan-aws-01").remote(serverless=True).getOrCreate()
 )
 
 CATALOG = "evan_aws_01_catalog"
 SCHEMA  = "new_product_schema"
 data_path = Path(__file__).parent / "npf-data"
+
+# %%
+# 0. Ensure the schema exists
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.{SCHEMA}")
+print(f"✅ Schema ready: {CATALOG}.{SCHEMA}")
 
 # %%
 # 1. Product catalog
@@ -83,6 +88,19 @@ store_sales_df = pd.read_csv(data_path / "el_store_product_sales.csv")
     .saveAsTable(f"{CATALOG}.{SCHEMA}.store_product_sales")
 )
 print(f"✅ Loaded {len(store_sales_df)} store product sales → {CATALOG}.{SCHEMA}.store_product_sales")
+
+# %%
+# 6. New products (5 EL launch products)
+new_products_df = pd.read_csv(data_path / "el_new_products_5.csv")
+new_products_df = new_products_df.rename(columns={"product_id": "new_product_id"})
+(
+    spark.createDataFrame(new_products_df)
+    .write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(f"{CATALOG}.{SCHEMA}.new_products")
+)
+print(f"✅ Loaded {len(new_products_df)} new products → {CATALOG}.{SCHEMA}.new_products")
 
 # %%
 # Enable Change Data Feed on the product catalog for vector search sync

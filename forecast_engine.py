@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 
-CATALOG = "samaya_madhavan"
+CATALOG = "evan_aws_01_catalog"
 SCHEMA = "new_product_schema"
 
 

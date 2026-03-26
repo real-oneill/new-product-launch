@@ -2,7 +2,7 @@
 End-to-end Databricks setup script for SportCast – New Product Launch Forecaster.
 
 This script:
-1. Creates the schema and volume in samaya_madhavan.new_product_schema
+1. Creates the schema and volume in evan_aws_01_catalog.new_product_schema
 2. Uploads CSV data files to a Unity Catalog Volume
 3. Creates Delta tables and loads data from the volume
 4. Computes blend ratios using ai_similarity() SQL (no Vector Search required)
@@ -24,12 +24,12 @@ from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementState
 
 # ── Config ─────────────────────────────────────────────────────────────────────
-PROFILE      = "e2-demo-field-eng"
-CATALOG      = "samaya_madhavan"
+PROFILE      = "fevm-evan-aws-01"
+CATALOG      = "evan_aws_01_catalog"
 SCHEMA       = "new_product_schema"
 VOLUME       = "raw_data"
 # Shared Unity Catalog Serverless warehouse (RUNNING)
-WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4b9b953939869799")
+WAREHOUSE_ID = os.environ.get("SQL_WAREHOUSE_ID", "4a29d0ae256f1d92")
 
 DATA_PATH = Path(__file__).parent / "scripts" / "npf-data"
 

@@ -10,4 +10,4 @@ command:
 
 env:
   - name: SQL_WAREHOUSE_ID
-    value: "4b9b953939869799"
+    value: "4a29d0ae256f1d92"

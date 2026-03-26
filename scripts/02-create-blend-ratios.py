@@ -65,19 +65,9 @@ for _, row in new_products_df.iterrows():
     print(f"  {row['new_product_id']} – {row['title']}")
 
 # %%
-# Write new products to Databricks (overwrite so schema is always fresh)
-print(f"\nWriting new_products to {CATALOG}.{SCHEMA}.new_products …")
-sql(f"DROP TABLE IF EXISTS {CATALOG}.{SCHEMA}.new_products")
-sql(f"""
-    CREATE TABLE {CATALOG}.{SCHEMA}.new_products
-    USING DELTA AS
-    SELECT * FROM read_files(
-        '/Volumes/{CATALOG}/{SCHEMA}/raw_data/new_products.csv',
-        format => 'csv', header => true, inferSchema => true
-    )
-""")
+# Verify new_products table exists (loaded by script 01 via spark.createDataFrame)
 count = sql(f"SELECT COUNT(*) AS n FROM {CATALOG}.{SCHEMA}.new_products")[0]["n"]
-print(f"  ✅ new_products: {count} rows")
+print(f"  ✅ new_products: {count} rows (pre-loaded by script 01)")
 
 # %%
 # Compute blend ratios using ai_similarity() – category/subcategory filtered cross-join
