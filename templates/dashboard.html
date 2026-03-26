@@ -100,7 +100,7 @@
       transition: background 0.15s, opacity 0.2s, transform 0.15s;
     }
     .carousel-arrow:not(:disabled):hover {
-      background: #2563EB;
+      background: var(--el-navy);
       transform: scale(1.08);
     }
     .carousel-arrow:not(:disabled):hover svg { color: white; }
@@ -246,7 +246,7 @@
 
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+    <div class="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="flex items-center justify-center flex-shrink-0"
              style="width:36px;height:36px;background:var(--el-navy);border-radius:6px;">
@@ -269,7 +269,7 @@
 
   <!-- ── Main Content ─────────────────────────────────────────────────────── -->
   <main class="flex-1 overflow-y-auto pb-24">
-    <div class="max-w-5xl mx-auto px-6 pt-10">
+    <div class="max-w-3xl mx-auto px-6 pt-10">
 
       <!-- Page Title -->
       <div class="text-center mb-8">
@@ -921,7 +921,7 @@
 
   <!-- ── Sticky Footer ───────────────────────────────────────────────────── -->
   <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-20">
-    <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-10">
         <div>
           <p class="text-xs text-gray-400">Selected Product</p>
@@ -1892,9 +1892,10 @@
             await this.$nextTick();
             this.renderAllocationMap();
             setTimeout(() => {
+              if (this._allocationMap) this._allocationMap.invalidateSize();
               const el = document.getElementById('allocationMap');
               if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 150);
+            }, 250);
           } catch (err) {
             this.allocationState = 'error';
             this.allocationError = `Allocation error: ${err.message}`;
