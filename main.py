@@ -1,8 +1,13 @@
+import base64
+import io
+import json
 import os
 import time
+import uuid
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request
+import requests
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -41,6 +46,81 @@ def _validate_product_id(pid: str, prefix: str = "") -> str:
 app = FastAPI(title="EL LaunchCast – Launch Demand Forecaster")
 
 GENIE_SPACE_ID = "01f113f61c4e12a3b76f027ac8d9df45"
+
+# ── Image upload + AI extraction config ────────────────────────────────────────
+PRODUCT_IMAGES_VOLUME_PATH = f"/Volumes/{CATALOG}/{SCHEMA}/raw_data/product_images"
+VISION_ENDPOINT = "databricks-claude-sonnet-4-6"
+ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "webp"}
+MAX_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MB
+
+EXTRACTION_PROMPT_TEMPLATE = """You are a product catalog assistant. Look at this product image and extract attributes as STRICT JSON ONLY (no markdown fences, no commentary). Schema:
+{{
+  "title":       string,        // full product name as printed on packaging
+  "brand":       string,        // pick ONE from: {brand_list}
+  "category":    string,        // pick ONE from: {category_list}
+  "subcategory": string,
+  "color":       string|null,
+  "material":    string|null,   // form factor: Serum, Cream, Oil, Lotion, etc.
+  "description": string,        // 2-3 sentences for similarity search; cover formula, key benefits, target skin/hair type
+  "ingredients":        string[],  // OCR full ingredient list if visible
+  "active_ingredients": string[]   // featured/marketed actives only
+}}
+If a field is not visible or inferable, use null (or [] for arrays). Do not invent."""
+
+_allowed_lists_cache: Optional[dict] = None
+
+
+def _load_allowed_lists() -> dict:
+    """Cache distinct brand/category/subcategory values from product_catalog."""
+    global _allowed_lists_cache
+    if _allowed_lists_cache is not None:
+        return _allowed_lists_cache
+    rows = execute_sql(
+        f"SELECT DISTINCT brand FROM {CATALOG}.{SCHEMA}.product_catalog WHERE brand IS NOT NULL"
+    )
+    brands = sorted({r["brand"] for r in rows if r.get("brand")})
+    rows = execute_sql(
+        f"SELECT DISTINCT category, subcategory FROM {CATALOG}.{SCHEMA}.product_catalog "
+        f"WHERE category IS NOT NULL"
+    )
+    cats: dict[str, set[str]] = {}
+    for r in rows:
+        c = r.get("category")
+        s = r.get("subcategory")
+        if c:
+            cats.setdefault(c, set())
+            if s:
+                cats[c].add(s)
+    _allowed_lists_cache = {
+        "brands": brands,
+        "categories": sorted(cats.keys()),
+        "subcategories": {c: sorted(v) for c, v in cats.items()},
+    }
+    return _allowed_lists_cache
+
+
+def _snap_to_allowed(extracted: dict, allowed: dict) -> dict:
+    """Case-insensitive match of brand/category/subcategory to allowed lists; drop unmatched."""
+    def match(value, options):
+        if not value or not isinstance(value, str):
+            return None
+        v = value.strip().lower()
+        for opt in options:
+            if opt.lower() == v:
+                return opt
+        return None
+
+    snapped = dict(extracted)
+    snapped["brand"] = match(extracted.get("brand"), allowed["brands"])
+    cat = match(extracted.get("category"), allowed["categories"])
+    snapped["category"] = cat
+    if cat:
+        snapped["subcategory"] = match(
+            extracted.get("subcategory"), allowed["subcategories"].get(cat, [])
+        )
+    else:
+        snapped["subcategory"] = None
+    return snapped
 
 if os.path.isdir("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -147,6 +227,7 @@ class NewProductCreate(BaseModel):
     color: Optional[str] = None
     material: Optional[str] = None
     description: Optional[str] = None
+    image_path: Optional[str] = None
 
 
 # Numeric features blended from reference products when not available on new product
@@ -316,6 +397,103 @@ def _compute_and_save_blend_ratios(product_id: str) -> None:
     """)
 
 
+@app.post("/api/new-products/extract")
+async def extract_product_attrs(file: UploadFile = File(...)):
+    """
+    Upload a product image to a UC volume and run a vision model to extract
+    structured attributes for pre-filling the Add New Product form.
+    """
+    # Validate
+    name = (file.filename or "").lower()
+    ext = name.rsplit(".", 1)[-1] if "." in name else ""
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported image type '.{ext}'. Use one of: {sorted(ALLOWED_IMAGE_EXTS)}",
+        )
+    image_bytes = await file.read()
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Image is {len(image_bytes) / 1024 / 1024:.1f} MB; max is "
+                   f"{MAX_IMAGE_BYTES // 1024 // 1024} MB.",
+        )
+    if len(image_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Empty file.")
+
+    # Upload to volume
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    image_path = f"{PRODUCT_IMAGES_VOLUME_PATH}/{filename}"
+    try:
+        w = get_client()
+        w.files.upload(image_path, io.BytesIO(image_bytes), overwrite=False)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Volume upload failed: {exc}")
+
+    # Vision extraction
+    extracted: dict = {}
+    try:
+        allowed = _load_allowed_lists()
+        prompt = EXTRACTION_PROMPT_TEMPLATE.format(
+            brand_list=", ".join(allowed["brands"]) or "(any)",
+            category_list=", ".join(allowed["categories"]) or "(any)",
+        )
+        mime = "jpeg" if ext == "jpg" else ext
+        data_uri = f"data:image/{mime};base64,{base64.b64encode(image_bytes).decode()}"
+
+        # Vision content blocks aren't supported by SDK's serving_endpoints.query
+        # (ChatMessage.content is str-only), so POST directly to the invocations URL
+        # using the SDK's auth headers.
+        headers = w.config.authenticate()
+        invocations_url = (
+            f"{w.config.host.rstrip('/')}/serving-endpoints/{VISION_ENDPOINT}/invocations"
+        )
+        body = {
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": data_uri}},
+                ],
+            }],
+            "max_tokens": 1500,
+            "temperature": 0.1,
+        }
+        http_resp = requests.post(invocations_url, headers=headers, json=body, timeout=120)
+        http_resp.raise_for_status()
+        resp = http_resp.json()
+
+        content = resp.get("choices", [{}])[0].get("message", {}).get("content")
+        if isinstance(content, list):
+            content = "".join(
+                p.get("text", "") if isinstance(p, dict) else str(p) for p in content
+            )
+
+        if isinstance(content, str) and content.strip():
+            text = content.strip()
+            # Strip markdown fences if the model added them despite instructions
+            if text.startswith("```"):
+                text = text.strip("`")
+                if text.lower().startswith("json"):
+                    text = text[4:]
+                text = text.strip()
+            try:
+                extracted = json.loads(text)
+            except json.JSONDecodeError:
+                extracted = {}
+            if extracted:
+                extracted = _snap_to_allowed(extracted, allowed)
+    except Exception as exc:
+        # Image is already uploaded; surface a soft failure so user can fill manually
+        return {
+            "image_path": image_path,
+            "extracted": {},
+            "error": f"Extraction failed: {exc}",
+        }
+
+    return {"image_path": image_path, "extracted": extracted}
+
+
 @app.post("/api/new-products", status_code=201)
 def create_new_product(payload: NewProductCreate):
     """Insert a new product into the new_products table and return it."""
@@ -342,20 +520,21 @@ def create_new_product(payload: NewProductCreate):
         def esc(v: str) -> str:
             return v.replace("'", "''")
 
-        color_sql    = f"'{esc(payload.color)}'"    if payload.color    else "NULL"
-        material_sql = f"'{esc(payload.material)}'" if payload.material else "NULL"
+        color_sql      = f"'{esc(payload.color)}'"      if payload.color      else "NULL"
+        material_sql   = f"'{esc(payload.material)}'"   if payload.material   else "NULL"
+        image_path_sql = f"'{esc(payload.image_path)}'" if payload.image_path else "NULL"
 
         execute_sql(f"""
             INSERT INTO {CATALOG}.{SCHEMA}.new_products
                 (new_product_id, brand, title, category, subcategory,
                  gender, season, fit, price_tier, price_usd,
-                 color, material, description)
+                 color, material, description, image_path)
             VALUES
                 ('{new_id}', '{esc(payload.brand)}', '{esc(payload.title)}',
                  '{payload.category}', '{payload.subcategory}',
                  '{payload.gender}', '{payload.season}', '{payload.fit}',
                  '{payload.price_tier}', {payload.price_usd},
-                 {color_sql}, {material_sql}, '{esc(desc)}')
+                 {color_sql}, {material_sql}, '{esc(desc)}', {image_path_sql})
         """)
 
         # Find top-3 similar reference products and save blend ratios

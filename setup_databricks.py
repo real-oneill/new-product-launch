@@ -118,6 +118,13 @@ create_and_load("monthly_actuals",         "monthly_actuals.csv")
 create_and_load("scale_modeling_features", "scale_modeling_features.csv")
 create_and_load("new_products",            "new_products.csv")
 
+_cols = {r["col_name"] for r in sql(f"DESCRIBE {CATALOG}.{SCHEMA}.new_products")}
+if "image_path" not in _cols:
+    sql(f"ALTER TABLE {CATALOG}.{SCHEMA}.new_products ADD COLUMN image_path STRING")
+    print(f"  ✅ {CATALOG}.{SCHEMA}.new_products: image_path column added")
+else:
+    print(f"  ✅ {CATALOG}.{SCHEMA}.new_products: image_path column already present")
+
 # Load pre-computed monthly_actuals_from_launch (match_product_actuals CSV)
 if (DATA_PATH / "monthly_actuals_from_launch.csv").exists() or \
    (DATA_PATH / "match_product_actuals.csv").exists():
