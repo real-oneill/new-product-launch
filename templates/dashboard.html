@@ -248,9 +248,9 @@
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
     <div class="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="flex items-center justify-center flex-shrink-0"
+        <div class="flex items-center justify-center flex-shrink-0 overflow-hidden"
              style="width:36px;height:36px;background:var(--el-navy);border-radius:6px;">
-          <span class="text-white font-bold" style="font-size:11px;letter-spacing:0.5px;font-family:Georgia,serif;">EL</span>
+          <img src="/static/el-logo.png" alt="Estée Lauder" class="w-full h-full object-contain"/>
         </div>
         <div class="leading-tight">
           <p class="text-sm font-bold text-gray-900 leading-none"
@@ -259,10 +259,6 @@
             EL LaunchCast · Launch Demand Intelligence
           </p>
         </div>
-      </div>
-      <div class="w-8 h-8 rounded-full flex items-center justify-center"
-           style="background:var(--el-navy)">
-        <span class="text-xs font-semibold text-white" style="font-family:Georgia,serif;">EL</span>
       </div>
     </div>
   </header>
@@ -1012,6 +1008,43 @@
       <div class="overflow-y-auto flex-1 px-6 py-5">
         <div class="space-y-5">
 
+          <!-- Image upload + AI extraction -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">
+              Product Image <span class="text-gray-400 font-normal">(optional – auto-fills attributes)</span>
+            </label>
+            <div class="flex items-start gap-4">
+              <label class="relative flex flex-col items-center justify-center w-32 h-32 rounded-lg border-2 border-dashed border-gray-200 hover:border-blue-400 cursor-pointer overflow-hidden bg-gray-50 transition shrink-0">
+                <template x-if="!imagePreviewUrl">
+                  <div class="text-center px-2">
+                    <svg class="w-6 h-6 text-gray-400 mx-auto mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16l4-4a3 3 0 014 0l5 5M14 14l1-1a3 3 0 014 0l2 2M14 8h.01M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <p class="text-[10px] text-gray-500 leading-tight">Click to upload</p>
+                  </div>
+                </template>
+                <template x-if="imagePreviewUrl">
+                  <img :src="imagePreviewUrl" class="absolute inset-0 w-full h-full object-cover" alt="Product preview"/>
+                </template>
+                <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden"
+                       @change="handleImageUpload($event)"/>
+              </label>
+              <div class="flex-1 min-w-0">
+                <p x-show="extractingImage" class="text-xs text-blue-600 flex items-center gap-2">
+                  <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                  </svg>
+                  Analyzing image with AI…
+                </p>
+                <p x-show="!extractingImage && imagePreviewUrl && !imageError" class="text-xs text-green-600">
+                  ✓ Attributes extracted. Review and edit below before saving.
+                </p>
+                <p x-show="imageError" class="text-xs text-red-500" x-text="imageError"></p>
+                <p class="text-xs text-gray-400 mt-1">PNG/JPG/WebP, ≤ 8 MB. Uploaded to Unity Catalog Volume; vision model auto-fills the form.</p>
+              </div>
+            </div>
+          </div>
+
           <!-- Title (full width) -->
           <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1.5">Product Title <span class="text-red-400">*</span></label>
@@ -1369,6 +1402,13 @@
           gender: '', season: '', fit: '', price_tier: '',
           price_usd: '', color: '', material: '', description: '',
         },
+
+        // Image upload + AI extraction
+        imagePreviewUrl: null,
+        imageFile: null,
+        imagePath: null,
+        extractingImage: false,
+        imageError: null,
         formOptions: {
           brands:     ['Bobbi Brown','Clinique','Estée Lauder','Jo Malone',
                        'La Mer','MAC','Origins','Tom Ford Beauty'],
@@ -1591,12 +1631,83 @@
           };
           this.formErrors      = {};
           this.addProductError = null;
+          this._resetImageState();
           this.showAddModal    = true;
         },
 
         closeAddModal() {
-          if (this.savingProduct) return;
+          if (this.savingProduct || this.extractingImage) return;
+          this._resetImageState();
           this.showAddModal = false;
+        },
+
+        _resetImageState() {
+          if (this.imagePreviewUrl) {
+            try { URL.revokeObjectURL(this.imagePreviewUrl); } catch (e) {}
+          }
+          this.imagePreviewUrl = null;
+          this.imageFile       = null;
+          this.imagePath       = null;
+          this.extractingImage = false;
+          this.imageError      = null;
+        },
+
+        async handleImageUpload(event) {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          if (file.size > 8 * 1024 * 1024) {
+            this.imageError = 'Image must be 8 MB or smaller.';
+            event.target.value = '';
+            return;
+          }
+          this.imageError      = null;
+          this.imageFile       = file;
+          this.imagePreviewUrl = URL.createObjectURL(file);
+          this.extractingImage = true;
+
+          const fd = new FormData();
+          fd.append('file', file);
+          try {
+            const r = await fetch('/api/new-products/extract', { method: 'POST', body: fd });
+            if (!r.ok) {
+              let detail = `Extraction failed (${r.status})`;
+              try { detail = (await r.json()).detail || detail; } catch (e) {}
+              throw new Error(detail);
+            }
+            const data = await r.json();
+            this.imagePath = data.image_path || null;
+            if (data.error) {
+              this.imageError = data.error;
+            } else {
+              this.applyExtraction(data.extracted || {});
+            }
+          } catch (e) {
+            this.imageError = e.message;
+          } finally {
+            this.extractingImage = false;
+          }
+        },
+
+        applyExtraction(ex) {
+          const f = this.newProductForm;
+          if (ex.title)    f.title    = ex.title;
+          if (ex.brand && this.formOptions.brands.includes(ex.brand)) f.brand = ex.brand;
+          if (ex.category && Object.keys(this.formOptions.subcategories).includes(ex.category)) {
+            f.category = ex.category;
+            if (ex.subcategory && this.formOptions.subcategories[ex.category].includes(ex.subcategory)) {
+              f.subcategory = ex.subcategory;
+            }
+          }
+          if (ex.color)    f.color    = ex.color;
+          if (ex.material) f.material = ex.material;
+          let desc = ex.description || '';
+          if (Array.isArray(ex.active_ingredients) && ex.active_ingredients.length) {
+            desc += `\n\nKey actives: ${ex.active_ingredients.join(', ')}.`;
+          }
+          if (Array.isArray(ex.ingredients) && ex.ingredients.length) {
+            desc += `\nFull ingredients: ${ex.ingredients.slice(0, 20).join(', ')}.`;
+          }
+          if (desc.trim()) f.description = desc.trim();
         },
 
         _validateForm() {
@@ -1630,6 +1741,7 @@
                 color:       this.newProductForm.color    || null,
                 material:    this.newProductForm.material || null,
                 description: this.newProductForm.description || null,
+                image_path:  this.imagePath || null,
               }),
             });
             if (!resp.ok) {
